@@ -1,0 +1,10 @@
+node_modules/
+.next/
+.env*
+!.env.example
+private/
+wdcr-hub-export.json
+.deploy-source/
+.deploy-source.zip
+coverage/
+*.tsbuildinfo
