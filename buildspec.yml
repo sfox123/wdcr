@@ -1,0 +1,22 @@
+version: 0.2
+
+phases:
+  install:
+    runtime-versions:
+      nodejs: 22
+    commands:
+      - npm ci
+  build:
+    commands:
+      - npm run build
+      - npm prune --omit=dev
+      - zip -r /tmp/wdcr-hub.zip . -x ".git/*" "node_modules/.cache/*"
+  post_build:
+    commands:
+      - aws s3 cp /tmp/wdcr-hub.zip "s3://$DEPLOY_BUCKET/source/wdcr-hub-$CODEBUILD_BUILD_NUMBER.zip"
+      - aws elasticbeanstalk create-application-version --application-name "$APPLICATION_NAME" --version-label "github-$CODEBUILD_BUILD_NUMBER" --source-bundle "S3Bucket=$DEPLOY_BUCKET,S3Key=source/wdcr-hub-$CODEBUILD_BUILD_NUMBER.zip"
+      - aws elasticbeanstalk update-environment --application-name "$APPLICATION_NAME" --environment-name "$ENVIRONMENT_NAME" --version-label "github-$CODEBUILD_BUILD_NUMBER"
+
+artifacts:
+  files:
+    - "**/*"
