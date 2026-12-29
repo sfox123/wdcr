@@ -78,7 +78,7 @@ Found by reading the source and its stored data on 28 Dec 2026.
 
 ## 4. Agile workflow
 
-The group already runs a weekly roundtable, so build on a **weekly cycle with a visual board**. This is a research team with donor deadlines, not a software squad: **no story points, no burndown charts, no velocity targets, and no ranking of people.**
+The group already runs a weekly roundtable, so build on a **weekly cycle with simple action lists**. This is a research team with donor deadlines, not a software squad: **no story points, no burndown charts, no velocity targets, and no ranking of people.**
 
 ### 4.1 Structure
 
@@ -88,7 +88,7 @@ The group already runs a weekly roundtable, so build on a **weekly cycle with a 
 
 | Step | What happens | Feature |
 |---|---|---|
-| **Plan** | Choose the actions for this week from the backlog | Drag into "This week"; soft warning above 5 per person |
+| **Plan** | Choose the actions for this week from the backlog | Move to "This week" from the action's menu; soft warning above 5 per person |
 | **Check in** | Before the roundtable, each person fills in three short boxes: moved, next, blocked | Check-in card, prefilled from their activity |
 | **Roundtable** | Walk one agenda, in order: blocked → overdue → awaiting approval → at risk → due in 14 days → decisions needed | Roundtable screen, projector-friendly, with quick edit |
 | **Close** | Unfinished actions move to next week and are counted as carried over | "Close week" button |
@@ -96,7 +96,7 @@ The group already runs a weekly roundtable, so build on a **weekly cycle with a 
 
 ### 4.3 Rules
 
-- **Board columns:** Backlog · This week · In progress · Blocked · Done. Filter by project or person. Dragging must have a keyboard and menu alternative.
+- **No board** (removed 29 Dec 2026 at the team's request). Actions are a list grouped by status, with filters by project or person.
 - **Work in progress limit:** 3 actions in progress per person. Warn, never block.
 - **Blocked is a flag with a reason,** separate from status. It goes to the top of the Overview.
 - **Health is separate from status:** On track, At risk, Off track. Overdue is calculated, never typed.
@@ -130,7 +130,6 @@ Starter checklists (editable by admins):
 | Sign-in | Supabase Auth with **Microsoft Entra ID**, single tenant | Staff use existing work accounts |
 | UI | Tailwind CSS 4, shadcn/ui, `lucide-react` | Accessible components owned by the repo |
 | Forms and validation | `react-hook-form`, `zod` | One schema for form, server and AI output |
-| Board | `@dnd-kit` | Keyboard support |
 | Charts | Plain SVG/CSS bars as today; Recharts only for flow measures | Current charts are simple |
 | AI | **AI SDK 7** (`ai`, `@ai-sdk/anthropic`), model from `AI_MODEL` env | Provider can change without a rewrite |
 | File text | `mammoth` (.docx), `unpdf` (.pdf), on the server | Replaces browser CDN scripts |
@@ -164,7 +163,7 @@ src/
     (auth)/login/  auth/callback/
     (hub)/layout.tsx              rail, quick add, search
       page.tsx                    Overview
-      my-work/  board/  roundtable/
+      my-work/  actions/  roundtable/
       projects/  projects/[id]/
       notes/  notes/[id]/  decisions/  people/  insights/  help/
       admin/                      people, checklists, archive
@@ -727,11 +726,11 @@ Translate database errors into plain sentences: `not_allowed`, `checklist_incomp
 
 ## 9. Screens
 
-Navigation: Overview · My work · Board · Roundtable · Projects · Notes · People · Insights. Global search and **Quick add** (`Ctrl+K`) everywhere. Decisions sit under Notes. Admin and Help sit in the user menu.
+Navigation: Overview · My work · Actions · Roundtable · Projects · Notes · People · Insights. Global search and **Quick add** (`Ctrl+K`) everywhere. Decisions sit under Notes. Admin and Help sit in the user menu.
 
 - **Overview.** "Needs attention" first, then KPI tiles, "Coming up", then charts. Attention order: awaiting *my* approval, blocked, overdue, at risk, report due, quiet. Every tile and chart segment opens the filtered list behind it.
 - **My work.** My actions this week, my deliverables, my check-in, items returned to me. Default page for members; admins land on Overview.
-- **Board.** Section 4.3.
+- **Actions.** List grouped by status. Section 4.3.
 - **Roundtable.** Full-screen agenda, one item at a time, previous/next keys, quick edit of owner, date and blocker, and "Add decision". Ends with "Close week".
 - **Project.** Summary and timeline, then tabs: Deliverables, Actions, Notes and decisions, Risks, Reports.
 - **Deliverable panel.** Checklist, updates, files, approval history. Large "Post update" button.
@@ -879,7 +878,7 @@ The import inserts deliverables, which triggers the default checklists. Keep the
 | **1. Foundation** | Repo, CI, design tokens, layout, migrations, Entra sign-in, roles, admin people page, import script | A team member signs in and sees the imported data; database tests 1–4 pass |
 | **2. Parity** | Projects, deliverables, updates, files, approvals, actions, notes by hand, people, overview, live updates | Section 2 is ticked off except AI; section 3 defects fixed except 13 and 14; database tests 5–7 pass |
 | **3. AI** | Extraction with review, report drafts, usage limits | Regression notes pass; everything works with AI off |
-| **4. Agile and reminders** | My work, board, checklists UI, cycles, check-ins, roundtable, risks, decisions, search, digests | The group runs one real roundtable from the hub |
+| **4. Agile and reminders** | My work, checklists UI, cycles, check-ins, roundtable, risks, decisions, search, digests | The group runs one real roundtable from the hub |
 | **5. Extras** | Insights, ask the hub, dictation, SharePoint picker, MCP server | Each is agreed with the group leader first |
 
 Release phase 2 to the group before starting phase 4. Real use should shape the agile features.

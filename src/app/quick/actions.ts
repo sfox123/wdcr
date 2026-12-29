@@ -117,7 +117,7 @@ export async function createTaskAction(formData: FormData) {
     creatorName: session.name,
     creatorEmail: session.email,
   });
-  redirect("/?view=board");
+  redirect("/?view=actions");
 }
 
 export async function createDeliverableAction(formData: FormData) {

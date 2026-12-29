@@ -3,12 +3,10 @@
 import {
   BellRing,
   BriefcaseBusiness,
-  CalendarDays,
   CheckCircle2,
   ClipboardCheck,
   FileText,
   LayoutDashboard,
-  Lightbulb,
   LogOut,
   Moon,
   NotebookPen,
@@ -25,22 +23,16 @@ import {
   submitTaskAction,
   updateTaskProgressAction,
 } from "@/app/task-actions";
+import { Overview } from "@/components/overview";
 import type { HubExport } from "@/lib/data";
 
 export type View =
-  | "overview"
-  | "projects"
-  | "deliverables"
-  | "board"
-  | "actions"
-  | "notes"
-  | "people";
+  "overview" | "projects" | "deliverables" | "actions" | "notes" | "people";
 
 const nav: Array<{ id: View; label: string; icon: typeof LayoutDashboard }> = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "projects", label: "Projects", icon: BriefcaseBusiness },
   { id: "deliverables", label: "Deliverables", icon: ClipboardCheck },
-  { id: "board", label: "Board", icon: CheckCircle2 },
   { id: "actions", label: "Actions", icon: CheckCircle2 },
   { id: "notes", label: "Notes", icon: NotebookPen },
   { id: "people", label: "People", icon: Users },
@@ -48,12 +40,14 @@ const nav: Array<{ id: View; label: string; icon: typeof LayoutDashboard }> = [
 
 export function Dashboard({
   data,
+  today,
   userName,
   userEmail,
   initialView = "overview",
   isAdmin = false,
 }: {
   data: HubExport;
+  today: string;
   userName: string;
   userEmail: string;
   initialView?: View;
@@ -95,10 +89,10 @@ export function Dashboard({
   const projectById = new Map(
     data.projects.map((project) => [project.id, project]),
   );
-  const totalProgress = Math.round(
-    data.deliverables.reduce((sum, item) => sum + item.progress, 0) /
-      Math.max(data.deliverables.length, 1),
-  );
+  const openView = (next: View) => {
+    setView(next);
+    window.history.replaceState(null, "", `/?view=${next}`);
+  };
 
   return (
     <main className="min-h-screen lg:grid lg:grid-cols-[17rem_1fr]">
@@ -147,8 +141,7 @@ export function Dashboard({
                 href={`/?view=${item.id}`}
                 onClick={(event) => {
                   event.preventDefault();
-                  setView(item.id);
-                  window.history.replaceState(null, "", `/?view=${item.id}`);
+                  openView(item.id);
                 }}
                 className={`flex shrink-0 cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition ${
                   active
@@ -236,8 +229,9 @@ export function Dashboard({
         {view === "overview" ? (
           <Overview
             data={data}
-            totalProgress={totalProgress}
-            setView={setView}
+            today={today}
+            userName={userName}
+            onOpen={openView}
           />
         ) : null}
         {view === "projects" ? <Projects data={data} /> : null}
@@ -247,186 +241,11 @@ export function Dashboard({
             projectById={projectById}
           />
         ) : null}
-        {view === "board" || view === "actions" ? (
-          <Actions data={data} />
-        ) : null}
+        {view === "actions" ? <Actions data={data} /> : null}
         {view === "notes" ? <Notes data={data} /> : null}
         {view === "people" ? <People data={data} /> : null}
       </section>
     </main>
-  );
-}
-
-function Overview({
-  data,
-  totalProgress,
-  setView,
-}: {
-  data: HubExport;
-  totalProgress: number;
-  setView: (view: View) => void;
-}) {
-  const kpis = [
-    {
-      label: "Active projects",
-      value: data.projects.filter((project) => project.status === "Active")
-        .length,
-      detail: `${data.projects.length} total`,
-      color: "#0a6c84",
-    },
-    {
-      label: "Deliverables",
-      value: data.deliverables.length,
-      detail: `${totalProgress}% average progress`,
-      color: "#6a4ce2",
-    },
-    {
-      label: "Team members",
-      value: data.config.team.members.length,
-      detail: "WDCR roster",
-      color: "#1f7a3c",
-    },
-    {
-      label: "Notes logged",
-      value: data.meetings.length,
-      detail: "Original text kept",
-      color: "#d27d05",
-    },
-  ];
-
-  return (
-    <div className="mt-8 space-y-6">
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {kpis.map((kpi) => (
-          <article
-            key={kpi.label}
-            className="relative overflow-hidden rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-[0_12px_35px_rgba(12,42,57,.08)]"
-          >
-            <div
-              className="absolute -right-6 -top-8 h-24 w-24 rounded-full opacity-15"
-              style={{ background: kpi.color }}
-            />
-            <p className="text-sm font-semibold text-[var(--muted)]">
-              {kpi.label}
-            </p>
-            <p className="heading mt-3 text-4xl font-bold">{kpi.value}</p>
-            <p className="mt-2 text-xs text-[var(--muted)]">{kpi.detail}</p>
-          </article>
-        ))}
-      </section>
-
-      <section className="grid gap-6 xl:grid-cols-[1.25fr_.75fr]">
-        <article className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6 shadow-[0_12px_35px_rgba(12,42,57,.08)]">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">
-                Needs attention
-              </p>
-              <h2 className="heading mt-2 text-2xl font-bold">
-                A little nudge
-              </h2>
-            </div>
-            <Lightbulb className="text-[#f7bd3b]" aria-hidden="true" />
-          </div>
-          <div className="mt-5 space-y-3">
-            {data.deliverables.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setView("deliverables")}
-                className="flex w-full items-center justify-between rounded-2xl bg-[var(--sunk)] p-4 text-left transition hover:-translate-y-0.5"
-              >
-                <span>
-                  <span className="block font-semibold">{item.title}</span>
-                  <span className="mt-1 block text-xs text-[var(--muted)]">
-                    {item.owner} · Due {item.due || "Not set"}
-                  </span>
-                </span>
-                <span className="rounded-full bg-[var(--soon-soft)] px-3 py-1 text-xs font-semibold text-[var(--soon)]">
-                  {item.progress}%
-                </span>
-              </button>
-            ))}
-          </div>
-        </article>
-
-        <article className="rounded-3xl bg-[var(--rail)] p-6 text-white shadow-[0_18px_50px_rgba(12,42,57,.24)]">
-          <div className="flex items-center gap-3">
-            <div className="grid h-11 w-11 place-items-center rounded-2xl bg-[#f7bd3b] text-[var(--rail)]">
-              <BellRing size={20} aria-hidden="true" />
-            </div>
-            <div>
-              <p className="text-xs uppercase tracking-[0.16em] text-white/55">
-                Email channel
-              </p>
-              <h2 className="heading mt-1 text-xl font-bold">Weekly digest</h2>
-            </div>
-          </div>
-          <p className="mt-5 leading-7 text-white/70">
-            Personal reminders are sent by email. The route is ready for your
-            email provider credentials.
-          </p>
-          <div className="mt-5 rounded-2xl bg-white/10 p-4 text-sm">
-            <p className="font-semibold">Current allowlist</p>
-            <p className="mt-1 text-white/65">s.thangaraj@cgiar.org</p>
-          </div>
-        </article>
-      </section>
-
-      <section className="grid gap-6 lg:grid-cols-2">
-        <article className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6">
-          <h2 className="heading text-xl font-bold">Project pulse</h2>
-          <div className="mt-5 space-y-5">
-            {data.projects.map((project) => {
-              const projectDeliverables = data.deliverables.filter(
-                (item) => item.project === project.id,
-              );
-              const progress = projectDeliverables.length
-                ? Math.round(
-                    projectDeliverables.reduce(
-                      (sum, item) => sum + item.progress,
-                      0,
-                    ) / projectDeliverables.length,
-                  )
-                : 0;
-              return (
-                <div key={project.id}>
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="font-semibold">{project.name}</span>
-                    <span className="text-[var(--muted)]">{progress}%</span>
-                  </div>
-                  <div className="mt-2 h-3 rounded-full bg-[var(--sunk)]">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-[#0a6c84] to-[#58bdd0]"
-                      style={{ width: `${progress}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </article>
-        <article className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6">
-          <h2 className="heading text-xl font-bold">Coming up</h2>
-          <div className="mt-5 space-y-3">
-            {data.deliverables.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-center gap-4 rounded-2xl bg-[var(--sunk)] p-4"
-              >
-                <CalendarDays size={19} className="text-[var(--accent)]" />
-                <div>
-                  <p className="text-sm font-semibold">{item.title}</p>
-                  <p className="mt-1 text-xs text-[var(--muted)]">
-                    {item.due || "Date not set"}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </article>
-      </section>
-    </div>
   );
 }
 
@@ -628,7 +447,7 @@ function Actions({ data }: { data: HubExport }) {
       [taskId]: { key: result.key, name: file.name },
     }));
   };
-  const columns: Array<{
+  const groups: Array<{
     key: string;
     label: string;
     color: string;
@@ -659,22 +478,23 @@ function Actions({ data }: { data: HubExport }) {
   return (
     <section className="mt-8">
       {data.tasks.length ? (
-        <div className="grid gap-4 xl:grid-cols-5">
-          {columns.map((column) => {
+        <div className="space-y-5">
+          {groups.map((group) => {
             const tasks = data.tasks.filter((task) =>
-              column.statuses.includes(task.status),
+              group.statuses.includes(task.status),
             );
+            if (!tasks.length) return null;
             return (
               <article
-                key={column.key}
-                className="min-h-64 rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-3"
+                key={group.key}
+                className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-3"
               >
                 <div className="flex items-center gap-2 px-2 py-2">
                   <span
                     className="h-3 w-3 rounded-full"
-                    style={{ background: column.color }}
+                    style={{ background: group.color }}
                   />
-                  <h2 className="text-sm font-bold">{column.label}</h2>
+                  <h2 className="text-sm font-bold">{group.label}</h2>
                   <span className="ml-auto rounded-full bg-[var(--sunk)] px-2 py-1 text-xs">
                     {tasks.length}
                   </span>
@@ -697,12 +517,12 @@ function Actions({ data }: { data: HubExport }) {
                             className="h-full rounded-full"
                             style={{
                               width: `${task.progress || 0}%`,
-                              background: column.color,
+                              background: group.color,
                             }}
                           />
                         </div>
                       </summary>
-                      <div className="mt-4 border-t border-[var(--line)] pt-4">
+                      <div className="mt-4 max-w-xl border-t border-[var(--line)] pt-4">
                         {task.status === "open" ? (
                           <form action={claimTaskAction} className="mb-3">
                             <input
@@ -898,11 +718,6 @@ function Actions({ data }: { data: HubExport }) {
                       </div>
                     </details>
                   ))}
-                  {tasks.length === 0 ? (
-                    <div className="grid min-h-32 place-items-center rounded-2xl border border-dashed border-[var(--line)] text-xs text-[var(--muted)]">
-                      Drop or add a task here
-                    </div>
-                  ) : null}
                 </div>
               </article>
             );

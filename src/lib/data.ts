@@ -27,6 +27,7 @@ export type HubExport = {
     status: string;
     progress: number;
     notes: string;
+    createdAt?: string;
   }>;
   updates: Array<{
     id: string;
