@@ -8,12 +8,32 @@ type Task = HubExport["tasks"][number];
 export type Stage = "pending" | "doing" | "blocked" | "review" | "done";
 export type WorkKind = "task" | "deliverable";
 
-export const stages: Array<{ id: Stage; label: string; color: string }> = [
-  { id: "pending", label: "Pending", color: "#9fb0b8" },
-  { id: "doing", label: "Doing", color: "#257de0" },
-  { id: "blocked", label: "Blocked", color: "#dc3c3d" },
-  { id: "review", label: "Submitted", color: "#6a4ce2" },
-  { id: "done", label: "Done", color: "#0aac23" },
+export const stages: Array<{
+  id: Stage;
+  label: string;
+  color: string;
+  tint: string;
+}> = [
+  {
+    id: "pending",
+    label: "Pending",
+    color: "#c2479f",
+    tint: "var(--tint-pink)",
+  },
+  { id: "doing", label: "Doing", color: "#d9822b", tint: "var(--tint-peach)" },
+  {
+    id: "blocked",
+    label: "Blocked",
+    color: "#d23f31",
+    tint: "var(--tint-coral)",
+  },
+  {
+    id: "review",
+    label: "Submitted",
+    color: "#0a87a3",
+    tint: "var(--tint-sky)",
+  },
+  { id: "done", label: "Done", color: "#6a55e0", tint: "var(--tint-lilac)" },
 ];
 
 export const stageLabel = (stage: Stage) =>

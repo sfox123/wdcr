@@ -17,6 +17,7 @@ import {
   Waves,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { Avatar } from "@/components/avatar";
 import type { HubExport } from "@/lib/data";
 import { relativeDay } from "@/lib/dates";
 import {
@@ -77,6 +78,7 @@ const states: Array<{ id: DeliverableState; label: string; color: string }> = [
 
 const ATTENTION_LIMIT = 5;
 const PROJECT_LIMIT = 4;
+const UPCOMING_LIMIT = 6;
 
 export function Overview({
   data,
@@ -87,7 +89,10 @@ export function Overview({
   data: HubExport;
   today: string;
   userName: string;
-  onOpen: (view: Target | "deliverables" | "notes", key?: string) => void;
+  onOpen: (
+    view: Target | "deliverables" | "notes" | "calendar",
+    key?: string,
+  ) => void;
 }) {
   const [showAll, setShowAll] = useState(false);
   const summary = summariseOverview(data, today);
@@ -106,6 +111,7 @@ export function Overview({
       value: summary.activeProjects,
       detail: `${data.projects.length} in total`,
       icon: BriefcaseBusiness,
+      tint: "var(--tint-mint)",
       open: () => onOpen("projects"),
     },
     {
@@ -113,6 +119,7 @@ export function Overview({
       value: summary.done,
       detail: `of ${data.deliverables.length}`,
       icon: ClipboardCheck,
+      tint: "var(--tint-peach)",
       open: () => onOpen("deliverables"),
     },
     {
@@ -120,6 +127,7 @@ export function Overview({
       value: summary.attention.length,
       detail: "See the list",
       icon: Lightbulb,
+      tint: "var(--tint-coral)",
       open: () => {
         setShowAll(true);
         document.getElementById("attention")?.focus();
@@ -130,6 +138,7 @@ export function Overview({
       value: summary.openActions,
       detail: `${data.tasks.length} in total`,
       icon: CheckCircle2,
+      tint: "var(--tint-pink)",
       open: () => onOpen("board"),
     },
     {
@@ -137,6 +146,7 @@ export function Overview({
       value: summary.reportsDue,
       detail: "Within 14 days",
       icon: FileText,
+      tint: "var(--tint-lilac)",
       open: () => onOpen("projects"),
     },
   ];
@@ -153,7 +163,7 @@ export function Overview({
               <p className="text-sm font-semibold text-white/75">
                 Today’s team forecast
               </p>
-              <h2 className="heading mt-1 text-3xl font-bold">
+              <h2 className="heading mt-1 text-3xl font-semibold">
                 {forecast.title}
               </h2>
               <p className="mt-2 max-w-md leading-7 text-white/85">
@@ -162,14 +172,14 @@ export function Overview({
             </div>
           </div>
           <div className="flex items-center gap-4">
-            <div className="relative grid h-28 w-28 shrink-0 place-items-center overflow-hidden rounded-full border-4 border-white/25 bg-[#14142b]">
+            <div className="relative grid h-28 w-28 shrink-0 place-items-center overflow-hidden rounded-full border-4 border-white/30 bg-[#063b3a]">
               {summary.averageProgress ? (
                 <div
-                  className="water text-[#5f63f0]"
+                  className="water text-[#0b8f8a]"
                   style={{ height: `${summary.averageProgress}%` }}
                 />
               ) : null}
-              <p className="heading relative text-2xl font-bold">
+              <p className="heading relative text-2xl font-semibold">
                 {summary.averageProgress === null
                   ? "–"
                   : `${summary.averageProgress}%`}
@@ -194,7 +204,7 @@ export function Overview({
           <h2
             id="attention"
             tabIndex={-1}
-            className="heading scroll-mt-6 text-xl font-bold"
+            className="heading scroll-mt-6 text-xl font-semibold"
           >
             Needs attention
           </h2>
@@ -262,14 +272,15 @@ export function Overview({
             key={tile.label}
             type="button"
             onClick={tile.open}
-            className="lift cursor-pointer rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-5 text-left"
+            className="lift cursor-pointer rounded-3xl bg-[var(--surface)] p-5 text-left"
           >
-            <Icon
-              size={20}
-              className="text-[var(--accent)]"
-              aria-hidden="true"
-            />
-            <span className="heading mt-3 block text-4xl font-bold">
+            <span
+              className="grid h-10 w-10 place-items-center rounded-full"
+              style={{ background: tile.tint }}
+            >
+              <Icon size={19} aria-hidden="true" />
+            </span>
+            <span className="heading mt-3 block text-4xl font-semibold">
               {tile.value}
             </span>
             <span className="mt-1 block text-sm font-semibold">
@@ -285,10 +296,12 @@ export function Overview({
       <div className="grid gap-6 xl:grid-cols-[1.4fr_.8fr]">
         <Regatta data={data} onOpen={onOpen} />
         <Card>
-          <h2 className="heading text-xl font-bold">Coming up in 30 days</h2>
+          <h2 className="heading text-xl font-semibold">
+            Coming up in 30 days
+          </h2>
           {summary.upcoming.length ? (
             <ul className="mt-4 space-y-3">
-              {summary.upcoming.map((item) => (
+              {summary.upcoming.slice(0, UPCOMING_LIMIT).map((item) => (
                 <li key={item.id}>
                   <button
                     type="button"
@@ -315,12 +328,23 @@ export function Overview({
           ) : (
             <Empty>Nothing dated in the next 30 days.</Empty>
           )}
+          {summary.upcoming.length > UPCOMING_LIMIT ? (
+            <button
+              type="button"
+              onClick={() => onOpen("calendar")}
+              className="mt-4 cursor-pointer text-sm font-semibold text-[var(--accent)]"
+            >
+              See all {summary.upcoming.length} on the calendar
+            </button>
+          ) : null}
         </Card>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="gap-6 space-y-6 lg:columns-2">
         <Card>
-          <h2 className="heading text-xl font-bold">Deliverables by status</h2>
+          <h2 className="heading text-xl font-semibold">
+            Deliverables by status
+          </h2>
           {data.deliverables.length ? (
             <>
               <div aria-hidden="true" className="mt-5 flex h-5 gap-0.5">
@@ -355,7 +379,9 @@ export function Overview({
           )}
         </Card>
         <Card>
-          <h2 className="heading text-xl font-bold">Deliverables by type</h2>
+          <h2 className="heading text-xl font-semibold">
+            Deliverables by type
+          </h2>
           {summary.types.length ? (
             <Bars
               rows={summary.types.map((row) => ({
@@ -369,10 +395,13 @@ export function Overview({
           )}
         </Card>
         <Card>
-          <h2 className="heading text-xl font-bold">Who is carrying what</h2>
+          <h2 className="heading text-xl font-semibold">
+            Who is carrying what
+          </h2>
           <Bars
             rows={summary.workload.map((row) => ({
               label: row.name,
+              person: row.known ? row.name : "",
               value: row.deliverables + row.actions,
               text: `${plural(row.deliverables, "deliverable")}, ${plural(row.actions, "task")}`,
             }))}
@@ -410,7 +439,7 @@ function NextMove({
 
   return (
     <section className="flex flex-col self-start rounded-3xl bg-[var(--pop)] p-6 text-[var(--on-pop)]">
-      <h2 className="heading text-xl font-bold">Can’t decide?</h2>
+      <h2 className="heading text-xl font-semibold">Can’t decide?</h2>
       <p className="mt-2 text-sm leading-6">
         {items.length === 0
           ? "There is no open work to pick from."
@@ -441,7 +470,7 @@ function NextMove({
         <button
           type="button"
           onClick={pick}
-          className="lift flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#14142b] px-4 py-3 font-semibold text-white"
+          className="lift flex cursor-pointer items-center justify-center gap-2 rounded-full bg-[#12302f] px-4 py-3 font-semibold text-white"
         >
           <Dices size={20} aria-hidden="true" />
           {picked ? "Roll again" : "Roll the dice"}
@@ -459,23 +488,34 @@ function Regatta({
   onOpen: (view: Target) => void;
 }) {
   const fleets = data.projects
-    .map((project) => ({
-      project,
-      boats: data.deliverables.filter((item) => item.project === project.id),
-    }))
+    .map((project) => {
+      const all = data.deliverables.filter(
+        (item) => item.project === project.id,
+      );
+      const boats = all.filter((item) => item.status !== "Done");
+      return { project, boats, home: all.length - boats.length };
+    })
     .filter((fleet) => fleet.boats.length);
 
   return (
     <Card>
-      <h2 className="heading text-xl font-bold">Project regatta</h2>
+      <h2 className="heading text-xl font-semibold">Project regatta</h2>
       <p className="mt-1 text-sm text-[var(--muted)]">
-        Each boat is a deliverable, sailing towards done.
+        Each boat is a deliverable, sailing towards done. Finished ones are
+        home.
       </p>
       {fleets.length ? (
         <div className="mt-5 space-y-6">
-          {fleets.slice(0, PROJECT_LIMIT).map(({ project, boats }) => (
+          {fleets.slice(0, PROJECT_LIMIT).map(({ project, boats, home }) => (
             <div key={project.id}>
-              <h3 className="font-semibold">{project.name}</h3>
+              <h3 className="flex justify-between gap-3 font-semibold">
+                {project.name}
+                {home ? (
+                  <span className="text-sm font-medium text-[var(--muted)]">
+                    {home} home
+                  </span>
+                ) : null}
+              </h3>
               <ul className="mt-2 space-y-3">
                 {boats.map((boat) => {
                   const progress = shownProgress(boat);
@@ -512,7 +552,9 @@ function Regatta({
         </div>
       ) : (
         <Empty>
-          No boats on the water yet. Add a deliverable to launch one.
+          {data.deliverables.length
+            ? "Every boat is home."
+            : "No boats on the water yet. Add a deliverable to launch one."}
         </Empty>
       )}
       <button
@@ -537,7 +579,9 @@ function NotesChart({
   const peak = Math.max(...weeks, 1);
   return (
     <Card>
-      <h2 className="heading text-xl font-bold">Notes in the last 13 weeks</h2>
+      <h2 className="heading text-xl font-semibold">
+        Notes in the last 13 weeks
+      </h2>
       <p className="mt-1 text-sm text-[var(--muted)]">
         {plural(total, "note")} logged, {weeks.at(-1)} in the last 7 days
       </p>
@@ -579,7 +623,13 @@ function NotesChart({
 function Bars({
   rows,
 }: {
-  rows: Array<{ label: string; value: number; text: string }>;
+  rows: Array<{
+    label: string;
+    value: number;
+    text: string;
+    /** Set for people, empty when the owner is unknown. */
+    person?: string;
+  }>;
 }) {
   const peak = Math.max(...rows.map((row) => row.value), 1);
   return (
@@ -587,12 +637,20 @@ function Bars({
       {rows.map((row) => (
         <li key={row.label}>
           <div className="flex flex-wrap justify-between gap-x-3 text-sm">
-            <span className="font-semibold">{row.label}</span>
+            <span className="flex items-center gap-2 font-medium">
+              {row.person === undefined ? null : (
+                <Avatar name={row.person} size={26} />
+              )}
+              {row.label}
+            </span>
             <span className="text-[var(--muted)]">{row.text}</span>
           </div>
-          <div aria-hidden="true" className="mt-1 h-2 rounded bg-[var(--sunk)]">
+          <div
+            aria-hidden="true"
+            className="mt-1.5 h-2 rounded-full bg-[var(--accent-soft)]"
+          >
             <div
-              className="h-full rounded bg-[var(--accent)]"
+              className="h-full rounded-full bg-[var(--accent)]"
               style={{ width: `${(row.value / peak) * 100}%` }}
             />
           </div>
@@ -604,7 +662,7 @@ function Bars({
 
 function Card({ children }: { children: ReactNode }) {
   return (
-    <section className="min-w-0 rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6">
+    <section className="min-w-0 break-inside-avoid self-start rounded-3xl bg-[var(--surface)] p-6">
       {children}
     </section>
   );

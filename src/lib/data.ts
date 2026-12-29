@@ -80,6 +80,7 @@ export type HubExport = {
     approvedBy?: string;
   }>;
   approvals: unknown[];
+  avatars?: Array<{ person: string; seed: number }>;
 };
 
 export function loadHubData(): HubExport {

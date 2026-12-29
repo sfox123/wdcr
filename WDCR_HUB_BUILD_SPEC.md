@@ -727,11 +727,12 @@ Translate database errors into plain sentences: `not_allowed`, `checklist_incomp
 
 ## 9. Screens
 
-Navigation: Overview · My work · Board · Roundtable · Projects · Notes · People · Insights. Global search and **Quick add** (`Ctrl+K`) everywhere. Decisions sit under Notes. Admin and Help sit in the user menu.
+Navigation: Overview · My work · Board · Calendar · Roundtable · Projects · Notes · People · Insights. Global search and **Quick add** (`Ctrl+K`) everywhere. Decisions sit under Notes. Admin and Help sit in the user menu.
 
 - **Overview.** "Needs attention" first, then KPI tiles, "Coming up", then charts. Attention order: awaiting *my* approval, blocked, overdue, at risk, report due, quiet. Every tile and chart segment opens the filtered list behind it.
 - **My work.** My actions this week, my deliverables, my check-in, items returned to me. Default page for members; admins land on Overview.
 - **Board.** Section 4.3. A card opens a panel with content, updates, files, approval and history.
+- **Calendar.** Day, week and month. Shows due dates, meetings, reports and project dates, with filters. Records have dates but no times, so there is no hour grid.
 - **Roundtable.** Full-screen agenda, one item at a time, previous/next keys, quick edit of owner, date and blocker, and "Add decision". Ends with "Close week".
 - **Project.** Summary and timeline, then tabs: Deliverables, Actions, Notes and decisions, Risks, Reports.
 - **Deliverable panel.** Checklist, updates, files, approval history. Large "Post update" button.
@@ -744,18 +745,11 @@ Filters and tabs live in the URL so views can be shared.
 
 ### Visual style
 
-Changed 29 Dec 2026 to set the hub apart from the team's other dashboards: ink header with navigation across the top, white working area, ultramarine fields, lime highlights and small corners. Fonts through `next/font`: Barlow Condensed (600, 700) for headings, Barlow (400 to 700) for text. The tokens live in `src/app/globals.css`; use them instead of fixed colours.
+Changed 29 Dec 2026 to a soft, rounded style: mint page, white cards without borders, teal fields, yellow for the selected item and main button, and pastel board columns. An icon menu with labels sits on the left, and at the bottom on phones. Font through `next/font`: Inter. The logo is `src/components/logo.tsx`. All tokens, with their dark versions, live in `src/app/globals.css`; use them instead of fixed colours.
 
-| Token | Light | Dark |
-|---|---|---|
-| background / surface / sunk | `#ffffff` / `#ffffff` / `#f0f0f7` | `#0f0f1c` / `#1a1a2c` / `#252539` |
-| text / muted / line | `#14142b` / `#5c5c78` / `#d5d5e3` | `#ececf6` / `#a9a9c4` / `#38384f` |
-| header / field | `#14142b` / `#3730d9` | `#08080f` / `#3730d9` |
-| accent / accent soft | `#3730d9` / `#e6e5fd` | `#aaa8ff` / `#2c2a60` |
-| highlight / text on it | `#d3f24b` / `#14142b` | `#d3f24b` / `#14142b` |
-| critical text / soft | `#b3261e` / `#fde5e2` | `#ff9d92` / `#45201f` |
-| soon text / soft | `#7d5200` / `#fbefc6` | `#ecc365` / `#3a300f` |
-| ok text / soft | `#1b7038` / `#dcf2e3` | `#7fd49b` / `#18361f` |
+**Avatars** are drawn in the browser from a number (`src/components/avatar.tsx`), so no photo or name goes to another service. Everyone starts with one made from their name and can change only their own.
+
+**Sample page.** `/sample` shows the same screens filled with an invented team about four months in (`src/lib/sample-data.ts`). It needs a sign-in online, keeps every change in the browser tab, and must never read or write the real database.
 
 State colours in charts: done `#0aac23`, in progress `#257de0`, at risk `#fbb315`, awaiting approval `#6a4ce2`, overdue `#dc3c3d`, not started `#9fb0b8`. Always pair colour with a text label. Meet WCAG 2.2 AA.
 

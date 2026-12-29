@@ -11,10 +11,18 @@ export function displayName(name: string): string {
   return first.length ? `${first.join(" ")} ${last}`.trim() : plain;
 }
 
+/** The same for every way of writing one person's name. */
+export function personKey(name = ""): string {
+  return displayName(name)
+    .toLowerCase()
+    .split(" ")
+    .filter(Boolean)
+    .sort()
+    .join(" ");
+}
+
 export function samePerson(a?: string, b?: string): boolean {
-  const key = (name = "") =>
-    displayName(name).toLowerCase().split(" ").filter(Boolean).sort().join(" ");
-  return key(a) !== "" && key(a) === key(b);
+  return personKey(a) !== "" && personKey(a) === personKey(b);
 }
 
 /** Old records use these words where no owner was chosen. */

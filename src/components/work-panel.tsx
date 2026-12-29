@@ -2,7 +2,8 @@
 
 import { Paperclip, X } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { saveWorkAction } from "@/app/work-actions";
+import { Avatar } from "@/components/avatar";
+import { useHubActions } from "@/components/hub-actions";
 import {
   type Actor,
   canApprove,
@@ -21,24 +22,6 @@ const prompts: Partial<Record<Stage, string>> = {
   blocked: "What is blocking this?",
   review: "What did you finish?",
 };
-
-async function upload(file: File): Promise<WorkFile> {
-  const contentType = file.type || "application/octet-stream";
-  const response = await fetch("/api/files/upload", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ fileName: file.name, contentType }),
-  });
-  if (!response.ok) throw new Error("upload_url_failed");
-  const { url, key } = (await response.json()) as { url: string; key: string };
-  const put = await fetch(url, {
-    method: "PUT",
-    headers: { "Content-Type": contentType },
-    body: file,
-  });
-  if (!put.ok) throw new Error("upload_failed");
-  return { name: file.name, key };
-}
 
 const fileHref = (file: WorkFile) =>
   file.key
@@ -59,6 +42,7 @@ export function WorkPanel({
   wantedStage?: Stage;
   onClose: () => void;
 }) {
+  const { saveWork, upload } = useHubActions();
   const dialog = useRef<HTMLDialogElement>(null);
   const noteField = useRef<HTMLTextAreaElement>(null);
   const [wanted, setWanted] = useState(wantedStage);
@@ -105,7 +89,7 @@ export function WorkPanel({
       }
     }
     startSaving(async () => {
-      const result = await saveWorkAction({
+      const result = await saveWork({
         kind: item.kind,
         id: item.id,
         stage: change.stage,
@@ -154,11 +138,12 @@ export function WorkPanel({
           </p>
           <h2
             id="work-title"
-            className="heading mt-1 break-words text-3xl font-bold"
+            className="heading mt-1 break-words text-3xl font-semibold"
           >
             {item.title}
           </h2>
-          <p className="mt-2 text-sm text-[var(--muted)]">
+          <p className="mt-3 flex items-center gap-2 text-sm text-[var(--muted)]">
+            <Avatar name={item.owner} size={28} />
             {item.owner || "No owner yet"} · Due {item.due || "Not set"} ·{" "}
             {item.progress}%
           </p>
@@ -167,7 +152,7 @@ export function WorkPanel({
           type="button"
           onClick={close}
           aria-label="Close"
-          className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-xl bg-[var(--sunk)]"
+          className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-[var(--sunk)]"
         >
           <X size={20} aria-hidden="true" />
         </button>
@@ -202,7 +187,7 @@ export function WorkPanel({
                       `Moved to ${stageLabel(stage.id)}.`,
                     )
               }
-              className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold ${
+              className={`flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold ${
                 stage.id === item.stage
                   ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]"
                   : "border-[var(--line)]"
@@ -260,7 +245,7 @@ export function WorkPanel({
 
       {editable || approver ? (
         <section className="mt-8 border-t border-[var(--line)] pt-6">
-          <h3 className="heading text-2xl font-bold">
+          <h3 className="heading text-2xl font-semibold">
             {reviewing ? "Review this work" : "Add an update"}
           </h3>
           <label className="mt-3 block text-sm font-semibold">
@@ -411,24 +396,27 @@ export function WorkPanel({
       )}
 
       <section className="mt-8 border-t border-[var(--line)] pt-6">
-        <h3 className="heading text-2xl font-bold">History</h3>
+        <h3 className="heading text-2xl font-semibold">History</h3>
         {item.updates.length ? (
           <ol className="mt-3 space-y-5">
             {item.updates.map((update) => (
-              <li key={update.id} className="text-sm">
-                <p className="text-[var(--muted)]">
-                  <strong className="text-[var(--text)]">
-                    {update.by || "Not set"}
-                  </strong>{" "}
-                  · {update.date}
-                  {update.status ? ` · ${update.status}` : ""}
-                </p>
-                {update.note ? (
-                  <p className="mt-1 whitespace-pre-wrap break-words text-base">
-                    {update.note}
+              <li key={update.id} className="flex gap-3 text-sm">
+                <Avatar name={update.by} size={32} />
+                <div className="min-w-0">
+                  <p className="text-[var(--muted)]">
+                    <strong className="text-[var(--text)]">
+                      {update.by || "Not set"}
+                    </strong>{" "}
+                    · {update.date}
+                    {update.status ? ` · ${update.status}` : ""}
                   </p>
-                ) : null}
-                <Files files={update.files} />
+                  {update.note ? (
+                    <p className="mt-1 whitespace-pre-wrap break-words text-base">
+                      {update.note}
+                    </p>
+                  ) : null}
+                  <Files files={update.files} />
+                </div>
               </li>
             ))}
           </ol>

@@ -231,6 +231,7 @@ function workload(data: HubExport) {
   return [...roster, ""]
     .map((name) => ({
       name: name || "Not set or not on the roster",
+      known: name !== "",
       deliverables: deliverables.get(name) ?? 0,
       actions: actions.get(name) ?? 0,
     }))

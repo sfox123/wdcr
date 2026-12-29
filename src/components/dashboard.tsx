@@ -2,22 +2,30 @@
 
 import {
   BriefcaseBusiness,
+  CalendarDays,
   FileText,
-  LogOut,
-  Moon,
+  House,
+  type LucideIcon,
+  NotebookPen,
+  Package,
   Plus,
   Search,
-  Settings,
   Sparkles,
-  Sun,
-  Waves,
+  SquareKanban,
+  Users,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Avatar, AvatarProvider } from "@/components/avatar";
 import { Board } from "@/components/board";
+import { Calendar } from "@/components/calendar";
+import { useHubActions } from "@/components/hub-actions";
+import { Logo } from "@/components/logo";
 import { Overview } from "@/components/overview";
+import { ProfileDialog } from "@/components/profile-dialog";
 import { WorkPanel } from "@/components/work-panel";
 import type { HubExport } from "@/lib/data";
-import { displayName } from "@/lib/people";
+import { daysBetween } from "@/lib/dates";
+import { displayName, samePerson } from "@/lib/people";
 import {
   type Stage,
   stageLabel,
@@ -27,15 +35,22 @@ import {
 } from "@/lib/work";
 
 export type View =
-  "overview" | "board" | "projects" | "deliverables" | "notes" | "people";
+  | "overview"
+  | "board"
+  | "calendar"
+  | "projects"
+  | "deliverables"
+  | "notes"
+  | "people";
 
-const nav: Array<{ id: View; label: string }> = [
-  { id: "overview", label: "Overview" },
-  { id: "board", label: "Board" },
-  { id: "projects", label: "Projects" },
-  { id: "deliverables", label: "Deliverables" },
-  { id: "notes", label: "Notes" },
-  { id: "people", label: "People" },
+const nav: Array<{ id: View; label: string; icon: LucideIcon }> = [
+  { id: "overview", label: "Overview", icon: House },
+  { id: "board", label: "Board", icon: SquareKanban },
+  { id: "calendar", label: "Calendar", icon: CalendarDays },
+  { id: "projects", label: "Projects", icon: BriefcaseBusiness },
+  { id: "deliverables", label: "Deliverables", icon: Package },
+  { id: "notes", label: "Notes", icon: NotebookPen },
+  { id: "people", label: "People", icon: Users },
 ];
 
 export function Dashboard({
@@ -55,9 +70,11 @@ export function Dashboard({
   initialItem?: string;
   isAdmin?: boolean;
 }) {
+  const { home, sample } = useHubActions();
   const [view, setView] = useState<View>(initialView);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [query, setQuery] = useState("");
+  const [profileOpen, setProfileOpen] = useState(false);
   const [open, setOpen] = useState<{ key: string; stage?: Stage } | null>(
     initialItem ? { key: initialItem } : null,
   );
@@ -85,156 +102,165 @@ export function Dashboard({
     window.history.replaceState(
       null,
       "",
-      `/?view=${next}${key ? `&item=${encodeURIComponent(key)}` : ""}`,
+      `${home}?view=${next}${key ? `&item=${encodeURIComponent(key)}` : ""}`,
     );
   };
 
   const name = displayName(userName);
   const actor = { name: userName, email: userEmail, isAdmin };
   const items = workItems(data);
+  const avatars = new Map(
+    (data.avatars ?? []).map((item) => [item.person, item.seed]),
+  );
+  const searchable = ["board", "calendar", "deliverables"].includes(view);
   const openItem = items.find((item) => item.key === open?.key);
 
   return (
-    <div className="min-h-screen">
-      <header className="bg-[var(--rail)] text-white">
-        <div className="mx-auto max-w-[90rem] px-4 sm:px-8">
-          <div className="flex items-center gap-3 py-4">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--pop)] text-[var(--on-pop)]">
-              <Waves size={22} aria-hidden="true" />
-            </span>
-            <p className="heading text-2xl font-bold leading-none">WDCR Hub</p>
-            <div className="ml-auto flex items-center gap-2">
-              <span
-                title={userEmail}
-                className="hidden text-sm text-white/80 md:block"
-              >
-                {name}
-              </span>
-              {isAdmin ? (
-                <a
-                  href="/admin"
-                  aria-label="Admin"
-                  title="Admin"
-                  className="icon-button"
-                >
-                  <Settings size={18} aria-hidden="true" />
-                </a>
-              ) : null}
-              <button
-                type="button"
-                onClick={toggleTheme}
-                className="icon-button"
-                aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-              >
-                {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
-              </button>
-              <a
-                href="/signout"
-                aria-label="Sign out"
-                title="Sign out"
-                className="icon-button"
-              >
-                <LogOut size={18} aria-hidden="true" />
-              </a>
-            </div>
+    <AvatarProvider value={avatars}>
+      <div className="lg:grid lg:grid-cols-[6.5rem_minmax(0,1fr)]">
+        <div className="fixed inset-x-0 bottom-0 z-20 p-3 lg:sticky lg:inset-auto lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:items-center lg:overflow-y-auto lg:py-6">
+          <div className="mb-5 hidden lg:block">
+            <Logo size={48} />
           </div>
           <nav
             aria-label="Main navigation"
-            className="-mx-4 flex overflow-x-auto px-4 sm:mx-0 sm:px-0"
+            className="mx-auto flex max-w-lg justify-between rounded-3xl bg-[var(--surface)] p-1.5 shadow-lg lg:mx-0 lg:flex-col lg:gap-1 lg:shadow-none"
           >
-            {nav.map((item) => (
+            {nav.map(({ id, label, icon: Icon }) => (
               <a
-                key={item.id}
-                href={`/?view=${item.id}`}
+                key={id}
+                href={`${home}?view=${id}`}
                 onClick={(event) => {
                   event.preventDefault();
-                  show(item.id);
+                  show(id);
                 }}
-                aria-current={view === item.id ? "page" : undefined}
-                className={`heading shrink-0 border-b-4 px-4 py-3 text-lg font-semibold ${
-                  view === item.id
-                    ? "border-[var(--pop)] text-white"
-                    : "border-transparent text-white/75 hover:text-white"
+                aria-current={view === id ? "page" : undefined}
+                className={`flex min-h-13 flex-1 flex-col items-center justify-center gap-1 rounded-2xl py-2 text-[10px] font-medium lg:w-19 lg:flex-none lg:py-2.5 lg:text-[11px] ${
+                  view === id
+                    ? "bg-[var(--pop)] text-[var(--on-pop)]"
+                    : "text-[var(--muted)] hover:bg-[var(--sunk)]"
                 }`}
               >
-                {item.label}
+                <Icon size={20} aria-hidden="true" />
+                <span className={view === id ? "" : "sr-only sm:not-sr-only"}>
+                  {label}
+                </span>
               </a>
             ))}
           </nav>
         </div>
-      </header>
 
-      <main className="mx-auto max-w-[90rem] px-4 py-7 sm:px-8">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <h1 className="heading text-4xl font-bold sm:text-5xl">
+        <main className="min-w-0 px-4 pb-28 pt-5 sm:px-6 lg:pb-10 lg:pl-2 lg:pr-8">
+          <header className="flex items-center gap-3">
+            <span className="lg:hidden">
+              <Logo size={42} />
+            </span>
+            <form
+              className="relative min-w-0 flex-1 sm:max-w-sm"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (!searchable) show("board");
+              }}
+            >
+              <Search
+                size={17}
+                className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--muted)]"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                aria-label="Search work by title, owner or project"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search work…"
+                className="field rounded-full! border-transparent! pl-11!"
+              />
+            </form>
+            {sample ? (
+              <span className="ml-auto" />
+            ) : (
+              <a
+                href="/quick"
+                aria-label="Quick add"
+                className="ml-auto flex h-11 shrink-0 items-center gap-2 rounded-full bg-[var(--pop)] px-3 text-sm font-semibold text-[var(--on-pop)] sm:px-5"
+              >
+                <Plus size={19} aria-hidden="true" />
+                <span className="hidden sm:inline">Quick add</span>
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={() => setProfileOpen(true)}
+              aria-label={`Your profile, ${name}`}
+              className="flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-[var(--surface)] p-1.5 text-sm font-medium md:pr-4"
+            >
+              <Avatar name={name} size={32} />
+              <span className="hidden md:inline">{name}</span>
+            </button>
+          </header>
+          {sample ? (
+            <p className="mt-4 rounded-2xl bg-[var(--soon-soft)] px-4 py-3 text-sm text-[var(--soon)]">
+              <strong>Sample data.</strong> These people and projects are
+              invented. Try anything, nothing is saved.{" "}
+              <a href="/" className="font-semibold underline">
+                Go to the real hub
+              </a>
+            </p>
+          ) : null}
+          <h1 className="heading mt-7 text-2xl font-semibold sm:text-3xl">
             {view === "overview"
               ? `Hi, ${name.split(" ")[0]}!`
               : nav.find((item) => item.id === view)?.label}
           </h1>
-          <div className="flex gap-3">
-            {view === "board" || view === "deliverables" ? (
-              <label className="relative flex-1 sm:w-72">
-                <Search
-                  size={17}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]"
-                  aria-hidden="true"
-                />
-                <span className="sr-only">Search this page</span>
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Search title, owner, project"
-                  className="field pl-10"
-                />
-              </label>
-            ) : null}
-            <a
-              href="/quick"
-              className="button flex shrink-0 items-center gap-2 bg-[var(--accent)] text-[var(--on-accent)]"
-            >
-              <Plus size={18} aria-hidden="true" />
-              Quick add
-            </a>
-          </div>
-        </div>
 
-        {view === "overview" ? (
-          <Overview
-            data={data}
-            today={today}
-            userName={userName}
-            onOpen={show}
-          />
-        ) : null}
-        {view === "board" ? (
-          <Board
-            items={items}
-            actor={actor}
-            today={today}
-            query={query}
-            onOpen={(key, stage) => show("board", key, stage)}
-          />
-        ) : null}
-        {view === "projects" ? <Projects data={data} /> : null}
-        {view === "deliverables" ? (
-          <Deliverables
-            items={items.filter(
-              (item) =>
-                item.kind === "deliverable" &&
-                `${item.title} ${item.owner} ${item.project?.name ?? ""}`
-                  .toLowerCase()
-                  .includes(query.toLowerCase()),
-            )}
-            onOpen={(key) => show("deliverables", key)}
-          />
-        ) : null}
-        {view === "notes" ? <Notes data={data} /> : null}
-        {view === "people" ? <People data={data} /> : null}
-        <footer className="mt-12 text-sm text-[var(--muted)]">
-          Developed by Giriraj Amarnath, IWMI
-        </footer>
-      </main>
+          {view === "overview" ? (
+            <Overview
+              data={data}
+              today={today}
+              userName={userName}
+              onOpen={show}
+            />
+          ) : null}
+          {view === "board" ? (
+            <Board
+              items={items}
+              actor={actor}
+              today={today}
+              query={query}
+              onOpen={(key, stage) => show("board", key, stage)}
+            />
+          ) : null}
+          {view === "calendar" ? (
+            <Calendar
+              data={data}
+              items={items}
+              today={today}
+              query={query}
+              onOpen={(next, key) =>
+                next === "board" ? show("calendar", key) : show(next)
+              }
+            />
+          ) : null}
+          {view === "projects" ? <Projects data={data} today={today} /> : null}
+          {view === "deliverables" ? (
+            <Deliverables
+              items={items.filter(
+                (item) =>
+                  item.kind === "deliverable" &&
+                  `${item.title} ${item.owner} ${item.project?.name ?? ""}`
+                    .toLowerCase()
+                    .includes(query.toLowerCase()),
+              )}
+              onOpen={(key) => show("deliverables", key)}
+            />
+          ) : null}
+          {view === "notes" ? <Notes data={data} /> : null}
+          {view === "people" ? <People data={data} items={items} /> : null}
+          <footer className="mt-12 text-sm text-[var(--muted)]">
+            Developed by Giriraj Amarnath, IWMI
+          </footer>
+        </main>
+      </div>
 
       {openItem ? (
         <WorkPanel
@@ -245,21 +271,32 @@ export function Dashboard({
           onClose={() => show(view)}
         />
       ) : null}
-    </div>
+      {profileOpen ? (
+        <ProfileDialog
+          name={name}
+          email={userEmail}
+          isAdmin={isAdmin}
+          theme={theme}
+          onTheme={toggleTheme}
+          onClose={() => setProfileOpen(false)}
+        />
+      ) : null}
+    </AvatarProvider>
   );
 }
 
-function Projects({ data }: { data: HubExport }) {
+function Projects({ data, today }: { data: HubExport; today: string }) {
+  if (!data.projects.length) return <EmptyState label="No projects yet." />;
   return (
-    <section className="mt-8 grid gap-5 md:grid-cols-2">
-      {data.projects.map((project, index) => (
+    <section className="mt-6 grid gap-4 md:grid-cols-2">
+      {data.projects.map((project) => (
         <ProjectCard
           key={project.id}
           project={project}
+          today={today}
           deliverables={data.deliverables.filter(
             (deliverable) => deliverable.project === project.id,
           )}
-          index={index}
         />
       ))}
     </section>
@@ -269,105 +306,86 @@ function Projects({ data }: { data: HubExport }) {
 function ProjectCard({
   project,
   deliverables,
-  index,
+  today,
 }: {
   project: HubExport["projects"][number];
   deliverables: HubExport["deliverables"];
-  index: number;
+  today: string;
 }) {
-  const start = project.start ? new Date(`${project.start}T12:00:00`) : null;
-  const end = project.end ? new Date(`${project.end}T12:00:00`) : null;
-  const now = new Date();
-  const range =
-    start && end ? Math.max(end.getTime() - start.getTime(), 1) : null;
-  const elapsed =
-    start && end && range
+  const { start, end } = project;
+  // Leaves room after the end marker for work due later than the project ends.
+  const place = (day: string) =>
+    start && end
       ? Math.max(
           0,
-          Math.min(100, ((now.getTime() - start.getTime()) / range) * 100),
+          Math.min(
+            100,
+            (daysBetween(start, day) / Math.max(daysBetween(start, end), 1)) *
+              90,
+          ),
         )
       : 0;
+  const dated = deliverables.filter((item) => item.due);
+  const lateCount = dated.filter((item) => end && item.due > end).length;
 
   return (
-    <article
-      className={`rounded-3xl p-6 border border-[var(--line)] ${
-        index % 2 === 0 ? "bg-[var(--field)] text-white" : "bg-[var(--surface)]"
-      }`}
-    >
-      <div className="flex items-start justify-between">
-        <span
-          className={`rounded-full px-3 py-1 text-xs font-semibold ${index % 2 === 0 ? "bg-white/15" : "bg-[var(--accent-soft)] text-[var(--accent)]"}`}
-        >
+    <article className="rounded-3xl bg-[var(--surface)] p-6">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="heading text-xl font-semibold">{project.name}</h2>
+        <span className="shrink-0 rounded-full bg-[var(--tint-sky)] px-3 py-1 text-xs font-medium">
           {project.status || "Status not set"}
         </span>
-        <BriefcaseBusiness size={22} aria-hidden="true" />
       </div>
-      <h2 className="heading mt-5 text-2xl font-bold">{project.name}</h2>
-      <p
-        className={`mt-3 leading-7 ${index % 2 === 0 ? "text-white/70" : "text-[var(--muted)]"}`}
-      >
+      <p className="mt-2 leading-7 text-[var(--muted)]">
         {project.description || "Description not set"}
       </p>
-      <div
-        className={`mt-6 grid grid-cols-2 gap-3 text-sm ${index % 2 === 0 ? "text-white/75" : "text-[var(--muted)]"}`}
-      >
-        <p>Start: {project.start || "Not set"}</p>
-        <p>End: {project.end || "Not set"}</p>
-      </div>
-      {project.lead ? (
-        <p
-          className={`mt-3 text-sm font-semibold ${index % 2 === 0 ? "text-white/75" : "text-[var(--muted)]"}`}
-        >
-          Project lead: {project.lead}
-        </p>
-      ) : null}
-      <div className="mt-6">
-        <div className="flex items-center justify-between text-xs">
-          <span>Project timeline</span>
-          <span>{deliverables.length} deliverables</span>
+      <p className="mt-4 flex items-center gap-2 text-sm">
+        <Avatar name={project.lead ?? ""} size={30} />
+        {project.lead ? `Led by ${project.lead}` : "Project lead not set"}
+      </p>
+      <div className="mt-6 rounded-2xl bg-[var(--sunk)] p-4">
+        <div className="flex justify-between text-sm">
+          <span className="font-medium">Timeline</span>
+          <span className="text-[var(--muted)]">
+            {deliverables.length}{" "}
+            {deliverables.length === 1 ? "deliverable" : "deliverables"}
+          </span>
         </div>
-        <div
-          className={`relative mt-3 h-3 rounded-full ${index % 2 === 0 ? "bg-white/20" : "bg-[var(--sunk)]"}`}
-        >
-          {range ? (
-            <div
-              className="absolute inset-y-0 left-0 rounded-full bg-[var(--pop)]"
-              style={{ width: `${elapsed}%` }}
-            />
-          ) : null}
-          {deliverables.map((deliverable) => {
-            if (!deliverable.due || !start || !end) return null;
-            const due = new Date(`${deliverable.due}T12:00:00`);
-            const position = range
-              ? Math.max(
-                  2,
-                  Math.min(
-                    98,
-                    ((due.getTime() - start.getTime()) / range) * 100,
-                  ),
-                )
-              : 50;
-            return (
-              <span
-                key={deliverable.id}
-                title={`${deliverable.title} · ${deliverable.due}`}
-                className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[var(--rail)]"
-                style={{ left: `${position}%` }}
+        {start && end ? (
+          <>
+            <div className="relative mt-4 h-2.5 rounded-full bg-[var(--accent-soft)]">
+              <div
+                className="absolute inset-y-0 left-0 rounded-full bg-[var(--accent)]"
+                style={{ width: `${Math.min(place(today), 90)}%` }}
               />
-            );
-          })}
-          {range ? (
-            <span
-              title="Today"
-              className="absolute top-1/2 h-5 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--pop)]"
-              style={{ left: `${elapsed}%` }}
-            />
-          ) : null}
-        </div>
-        <div className="mt-2 flex justify-between text-[10px] opacity-70">
-          <span>{project.start || "Start"}</span>
-          <span>{project.end || "End"}</span>
-        </div>
+              <span
+                title={`Project ends ${end}`}
+                className="absolute -inset-y-1 left-[90%] w-0.5 bg-[var(--text)]"
+              />
+              {dated.map((item) => (
+                <span
+                  key={item.id}
+                  title={`${item.title} · due ${item.due}`}
+                  className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--surface)] bg-[#d9822b]"
+                  style={{ left: `${place(item.due)}%` }}
+                />
+              ))}
+            </div>
+            <div className="mt-3 flex justify-between text-xs text-[var(--muted)]">
+              <span>Starts {start}</span>
+              <span>Ends {end}</span>
+            </div>
+          </>
+        ) : (
+          <p className="mt-2 text-sm text-[var(--muted)]">
+            Start: {start || "Not set"} · End: {end || "Not set"}
+          </p>
+        )}
+        {lateCount ? (
+          <p className="mt-3 text-sm font-medium text-[var(--soon)]">
+            {lateCount} due after the project ends. Check the dates.
+          </p>
+        ) : null}
       </div>
     </article>
   );
@@ -381,7 +399,7 @@ function Deliverables({
   onOpen: (key: string) => void;
 }) {
   return (
-    <section className="mt-8 overflow-hidden rounded-3xl border border-[var(--line)] bg-[var(--surface)]">
+    <section className="mt-6 overflow-hidden rounded-3xl bg-[var(--surface)]">
       {items.length ? (
         items.map((item) => (
           <button
@@ -391,7 +409,7 @@ function Deliverables({
             className="flex w-full cursor-pointer flex-col gap-3 border-b border-[var(--line)] p-5 text-left last:border-0 hover:bg-[var(--sunk)] sm:flex-row sm:items-center sm:justify-between"
           >
             <span className="min-w-0">
-              <span className="heading block text-xl font-bold">
+              <span className="heading block text-xl font-semibold">
                 {item.title}
               </span>
               <span className="mt-1 block text-sm text-[var(--muted)]">
@@ -420,17 +438,15 @@ function Deliverables({
 }
 
 function Notes({ data }: { data: HubExport }) {
+  const newest = data.meetings.toSorted((a, b) => b.date.localeCompare(a.date));
   return (
-    <section className="mt-8 grid gap-5">
-      {data.meetings.map((note) => (
-        <article
-          key={note.id}
-          className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6"
-        >
+    <section className="mt-6 grid items-start gap-5 lg:grid-cols-2">
+      {newest.map((note) => (
+        <article key={note.id} className="rounded-3xl bg-[var(--surface)] p-6">
           <div className="flex items-center gap-3 text-sm font-semibold text-[var(--accent)]">
             <FileText size={16} /> {note.kind}
           </div>
-          <h2 className="heading mt-4 text-2xl font-bold">{note.title}</h2>
+          <h2 className="heading mt-4 text-2xl font-semibold">{note.title}</h2>
           <p className="mt-3 leading-7 text-[var(--muted)]">{note.summary}</p>
           {note.body ? (
             <details className="mt-4 rounded-2xl bg-[var(--sunk)] p-4">
@@ -456,32 +472,30 @@ function Notes({ data }: { data: HubExport }) {
   );
 }
 
-function People({ data }: { data: HubExport }) {
+function People({ data, items }: { data: HubExport; items: WorkItem[] }) {
   return (
-    <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      {data.config.team.members.map((person, index) => (
-        <article
-          key={person}
-          className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-5"
-        >
-          <div
-            className="grid h-12 w-12 place-items-center rounded-2xl text-lg font-bold text-white"
-            style={{
-              background: ["#3730d9", "#8a2f6b", "#1f7a3c", "#a34a12"][
-                index % 4
-              ],
-            }}
+    <section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {data.config.team.members.map((person) => {
+        const open = items.filter(
+          (item) => item.stage !== "done" && samePerson(item.owner, person),
+        );
+        return (
+          <article
+            key={person}
+            className="rounded-3xl bg-[var(--surface)] p-6 text-center"
           >
-            {person
-              .split(" ")
-              .map((part) => part[0])
-              .join("")
-              .slice(0, 2)}
-          </div>
-          <h2 className="heading mt-4 text-lg font-bold">{person}</h2>
-          <p className="mt-2 text-sm text-[var(--muted)]">WDCR team member</p>
-        </article>
-      ))}
+            <span className="flex justify-center">
+              <Avatar name={person} size={84} />
+            </span>
+            <h2 className="heading mt-4 font-semibold">{person}</h2>
+            <p className="mt-1 text-sm text-[var(--muted)]">
+              {open.length
+                ? `${open.length} open ${open.length === 1 ? "item" : "items"}`
+                : "No open items"}
+            </p>
+          </article>
+        );
+      })}
     </section>
   );
 }

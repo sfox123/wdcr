@@ -150,7 +150,9 @@ export function QuickAdd({
             <p className="text-sm font-semibold text-[var(--accent)]">
               Quick add
             </p>
-            <h1 className="heading text-3xl font-bold">Add to the team hub</h1>
+            <h1 className="heading text-3xl font-semibold">
+              Add to the team hub
+            </h1>
           </div>
         </div>
 
@@ -160,10 +162,10 @@ export function QuickAdd({
               key={item}
               type="button"
               onClick={() => setTab(item)}
-              className={`rounded-xl px-5 py-3 text-sm font-semibold ${
+              className={`cursor-pointer rounded-full px-5 py-3 text-sm font-semibold ${
                 tab === item
-                  ? "bg-[var(--rail)] text-white"
-                  : "border border-[var(--line)] bg-[var(--surface)]"
+                  ? "bg-[var(--pop)] text-[var(--on-pop)]"
+                  : "bg-[var(--surface)]"
               }`}
             >
               {item === "note"
@@ -180,9 +182,9 @@ export function QuickAdd({
         {tab === "project" ? (
           <form
             action={createProjectAction}
-            className="mt-5 grid gap-4 rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6"
+            className="mt-5 grid gap-4 rounded-3xl bg-[var(--surface)] p-6"
           >
-            <h2 className="heading text-2xl font-bold">Create a project</h2>
+            <h2 className="heading text-2xl font-semibold">Create a project</h2>
             <label className="text-sm font-semibold">
               Project name
               <input
@@ -265,7 +267,7 @@ export function QuickAdd({
             </div>
             <button
               type="submit"
-              className="cursor-pointer rounded-xl bg-[var(--accent)] px-5 py-3 font-semibold text-[var(--on-accent)]"
+              className="cursor-pointer rounded-full bg-[var(--accent)] px-5 py-3 font-semibold text-[var(--on-accent)]"
             >
               Create project
             </button>
@@ -275,9 +277,9 @@ export function QuickAdd({
         {tab === "deliverable" ? (
           <form
             action={createDeliverableAction}
-            className="mt-5 grid gap-4 rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6"
+            className="mt-5 grid gap-4 rounded-3xl bg-[var(--surface)] p-6"
           >
-            <h2 className="heading text-2xl font-bold">
+            <h2 className="heading text-2xl font-semibold">
               Add a project deliverable
             </h2>
             <p className="text-sm text-[var(--muted)]">
@@ -359,7 +361,7 @@ export function QuickAdd({
             </label>
             <button
               type="submit"
-              className="cursor-pointer rounded-xl bg-[var(--accent)] px-5 py-3 font-semibold text-[var(--on-accent)]"
+              className="cursor-pointer rounded-full bg-[var(--accent)] px-5 py-3 font-semibold text-[var(--on-accent)]"
             >
               Add deliverable
             </button>
@@ -369,9 +371,9 @@ export function QuickAdd({
         {tab === "task" ? (
           <form
             action={createTaskAction}
-            className="mt-5 grid gap-4 rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6"
+            className="mt-5 grid gap-4 rounded-3xl bg-[var(--surface)] p-6"
           >
-            <h2 className="heading text-2xl font-bold">Add a task</h2>
+            <h2 className="heading text-2xl font-semibold">Add a task</h2>
             <label className="text-sm font-semibold">
               Task
               <input
@@ -420,7 +422,7 @@ export function QuickAdd({
             </div>
             <button
               type="submit"
-              className="cursor-pointer rounded-xl bg-[var(--accent)] px-5 py-3 font-semibold text-[var(--on-accent)]"
+              className="cursor-pointer rounded-full bg-[var(--accent)] px-5 py-3 font-semibold text-[var(--on-accent)]"
             >
               Add task
             </button>
@@ -430,9 +432,9 @@ export function QuickAdd({
         {tab === "note" ? (
           <form
             action={createNoteAction}
-            className="mt-5 grid gap-4 rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6"
+            className="mt-5 grid gap-4 rounded-3xl bg-[var(--surface)] p-6"
           >
-            <h2 className="heading text-2xl font-bold">
+            <h2 className="heading text-2xl font-semibold">
               Save a meeting or note
             </h2>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -571,7 +573,7 @@ export function QuickAdd({
             </p>
             <button
               type="submit"
-              className="cursor-pointer rounded-xl bg-[var(--accent)] px-5 py-3 font-semibold text-[var(--on-accent)]"
+              className="cursor-pointer rounded-full bg-[var(--accent)] px-5 py-3 font-semibold text-[var(--on-accent)]"
             >
               Save note
             </button>

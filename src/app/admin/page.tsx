@@ -24,7 +24,7 @@ export default async function AdminPage({
         >
           ← Back to the Hub
         </a>
-        <h1 className="heading mt-5 text-4xl font-bold">Fresh start</h1>
+        <h1 className="heading mt-5 text-4xl font-semibold">Fresh start</h1>
         <p className="mt-3 max-w-2xl leading-7 text-[var(--muted)]">
           Add the real team and first project. The old demo records have been
           cleared.
@@ -44,9 +44,11 @@ export default async function AdminPage({
         <div className="mt-8 grid gap-6 lg:grid-cols-2">
           <form
             action={addTeamMemberAction}
-            className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6"
+            className="rounded-3xl bg-[var(--surface)] p-6"
           >
-            <h2 className="heading text-2xl font-bold">Add a team member</h2>
+            <h2 className="heading text-2xl font-semibold">
+              Add a team member
+            </h2>
             <label className="mt-5 block text-sm font-semibold">
               Full name
               <input
@@ -57,7 +59,7 @@ export default async function AdminPage({
             </label>
             <button
               type="submit"
-              className="mt-5 cursor-pointer rounded-xl bg-[var(--accent)] px-5 py-3 font-semibold text-[var(--on-accent)]"
+              className="mt-5 cursor-pointer rounded-full bg-[var(--accent)] px-5 py-3 font-semibold text-[var(--on-accent)]"
             >
               Add member
             </button>

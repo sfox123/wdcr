@@ -1,6 +1,6 @@
-import { Sparkles } from "lucide-react";
 import { redirect } from "next/navigation";
 import { auth, signIn } from "@/auth";
+import { Logo } from "@/components/logo";
 
 export default async function SignInPage({
   searchParams,
@@ -13,12 +13,11 @@ export default async function SignInPage({
 
   return (
     <main className="min-h-screen grid place-items-center p-5">
-      <section className="w-full max-w-md rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-8">
-        <div className="mb-8 inline-flex items-center gap-3 rounded-full bg-[var(--accent-soft)] px-4 py-2 text-sm font-semibold text-[var(--accent)]">
-          <Sparkles size={17} aria-hidden="true" />
-          WDCR team space
+      <section className="w-full max-w-md rounded-3xl bg-[var(--surface)] p-8">
+        <div className="mb-6">
+          <Logo size={64} />
         </div>
-        <h1 className="heading text-4xl font-bold tracking-tight">
+        <h1 className="heading text-4xl font-semibold tracking-tight">
           Welcome to the Hub
         </h1>
         <p className="mt-3 leading-7 text-[var(--muted)]">
@@ -43,7 +42,7 @@ export default async function SignInPage({
         >
           <button
             type="submit"
-            className="w-full rounded-2xl bg-[var(--rail)] px-5 py-4 font-semibold text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-[var(--field)]"
+            className="w-full rounded-full bg-[var(--accent)] px-5 py-4 font-semibold text-[var(--on-accent)]"
           >
             Continue with Microsoft
           </button>

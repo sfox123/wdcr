@@ -185,3 +185,16 @@ export async function addNote(input: {
     }),
   );
 }
+
+export async function saveAvatar(person: string, seed: number) {
+  await dynamo.send(
+    new PutCommand({
+      TableName: dynamoTable,
+      Item: {
+        PK: "DATA",
+        SK: `AVATAR#${person}`,
+        data: { person, seed },
+      },
+    }),
+  );
+}

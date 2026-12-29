@@ -1,0 +1,413 @@
+import type { HubExport } from "./data";
+import { addDays } from "./dates";
+
+type Status = HubExport["tasks"][number]["status"];
+
+/**
+ * An invented team about four months into using the hub, for the sample page.
+ * Every date is a number of days from today, so it never goes stale.
+ */
+export function sampleHub(today: string, you: string): HubExport {
+  const at = (days: number) => addDays(today, days);
+  const maya = "Maya Fernando";
+  const arun = "Arun Pillai";
+  const nadia = "Nadia Rahman";
+  const tomas = "Tomas Rivera";
+  const leena = "Leena Joshi";
+  const kofi = "Kofi Mensah";
+
+  const projects: HubExport["projects"] = [
+    [
+      "flood",
+      "River Flood Alerts",
+      "Early flood warnings for three river basins.",
+      "Active",
+      maya,
+      -118,
+      95,
+      "Monthly",
+      6,
+    ],
+    [
+      "drought",
+      "Drought Watch",
+      "A monthly drought bulletin for farm advisers.",
+      "Active",
+      arun,
+      -96,
+      60,
+      "Fortnightly",
+      3,
+    ],
+    [
+      "school",
+      "Climate Data School",
+      "Short courses on using open climate data.",
+      "Active",
+      nadia,
+      -70,
+      120,
+      "Quarterly",
+      41,
+    ],
+    [
+      "wetland",
+      "Wetland Mapping",
+      "Seasonal wetland maps from satellite images.",
+      "On hold",
+      tomas,
+      -60,
+      150,
+      "Monthly",
+      24,
+    ],
+    [
+      "rain",
+      "Rain Gauge Review",
+      "A check of rain gauge records and gaps.",
+      "Completed",
+      leena,
+      -125,
+      -20,
+      "None",
+      null,
+    ],
+    [
+      "insure",
+      "Crop Insurance Pilot",
+      "Rainfall triggers for small farm insurance.",
+      "Planned",
+      kofi,
+      18,
+      200,
+      "Quarterly",
+      90,
+    ],
+  ].map(
+    ([id, name, description, status, lead, start, end, reporting, next]) => ({
+      id: String(id),
+      name: String(name),
+      description: String(description),
+      status: String(status),
+      lead: String(lead),
+      start: at(Number(start)),
+      end: at(Number(end)),
+      reporting: String(reporting),
+      nextReport: next === null ? "" : at(Number(next)),
+    }),
+  );
+
+  const deliverables: HubExport["deliverables"] = (
+    [
+      ["flood", "Basin boundary dataset", "Data", kofi, -82, "Done", 100],
+      ["flood", "Flood model, first version", "Model", arun, -35, "Done", 100],
+      ["flood", "Alert dashboard", "Tool", you, 9, "In progress", 65],
+      ["flood", "Mid-term report", "Report", maya, 4, "Ready for approval", 90],
+      [
+        "flood",
+        "Community alert guide",
+        "Training",
+        nadia,
+        40,
+        "Not started",
+        0,
+      ],
+      ["drought", "Soil moisture dataset", "Data", leena, -48, "Done", 100],
+      ["drought", "Drought bulletin template", "Report", you, -22, "Done", 100],
+      ["drought", "Bulletin website", "Tool", tomas, -3, "In progress", 80],
+      ["drought", "Methods paper", "Journal article", arun, 52, "At risk", 35],
+      ["school", "Course outline", "Training", nadia, -40, "Done", 100],
+      ["school", "Python workbook", "Training", you, 15, "In progress", 45],
+      ["school", "Trainer handbook", "Report", leena, 66, "Not started", 0],
+      ["wetland", "Pilot wetland map", "Data", tomas, 70, "In progress", 25],
+      ["rain", "Gauge quality report", "Report", leena, -28, "Done", 100],
+      ["rain", "Clean rainfall archive", "Data", kofi, -21, "Done", 100],
+    ] as const
+  ).map(([project, title, type, owner, due, status, progress], index) => ({
+    id: `d${index + 1}`,
+    project,
+    title,
+    type,
+    owner,
+    due: at(due),
+    status,
+    progress,
+    notes: "",
+    createdAt: `${at(due - 60)}T04:00:00Z`,
+  }));
+  deliverables[2].notes =
+    "Map, warning level and a seven-day outlook on one page. Keep it readable on a phone.";
+  deliverables[8].notes =
+    "Waiting on the second season of results before writing the discussion.";
+  deliverables[10].notes =
+    "Ten short exercises, each with real rainfall data and one chart.";
+
+  const tasks: HubExport["tasks"] = (
+    [
+      ["flood", "Test alerts with two past floods", you, 3, "doing", 50],
+      ["flood", "Agree warning levels with partners", maya, 8, "assigned", 0],
+      ["flood", "Translate alert messages", nadia, 12, "blocked", 30],
+      ["flood", "Fix slow map loading", you, -2, "doing", 70],
+      ["flood", "Collect river level records", kofi, -64, "done", 100],
+      ["flood", "Compare two flood models", arun, -45, "done", 100],
+      ["drought", "Draft the January bulletin", leena, 5, "doing", 40],
+      ["drought", "Check September soil data", leena, -75, "done", 100],
+      ["drought", "Ask farm advisers for feedback", "", 14, "open", 0],
+      ["drought", "Move website to final address", tomas, 2, "blocked", 60],
+      ["school", "Record the first lesson", nadia, 6, "submitted", 95],
+      ["school", "Review exercises 1 to 5", you, 1, "assigned", 0],
+      ["school", "Book the training room", leena, -18, "done", 100],
+      ["wetland", "Request new satellite images", tomas, 20, "assigned", 0],
+      ["", "Prepare the team roundtable", you, -9, "done", 100],
+      ["", "Update the shared contact list", "", 22, "open", 0],
+      ["insure", "List possible pilot districts", kofi, 16, "doing", 20],
+    ] as Array<[string, string, string, number, Status, number]>
+  ).map(([project, title, owner, due, status, progress], index) => ({
+    id: `t${index + 1}`,
+    project,
+    title,
+    owner,
+    due: at(due),
+    status,
+    progress,
+  }));
+  tasks[2].blockedReason = "Waiting for the translator to confirm dates";
+  tasks[9].blockedReason = "IT has not approved the web address yet";
+  tasks[3].notes =
+    "The map loads every layer at once. Load only what is shown.";
+
+  const meetings: HubExport["meetings"] = (
+    [
+      [
+        -112,
+        "River Flood Alerts kick-off",
+        "Project meeting",
+        "In person",
+        maya,
+        "flood",
+        "Agreed the three basins and who leads each one.",
+      ],
+      [
+        -91,
+        "Drought Watch planning",
+        "Project meeting",
+        "Teams",
+        arun,
+        "drought",
+        "The bulletin will be two pages, sent every month.",
+      ],
+      [
+        -77,
+        "Call with river authority",
+        "External partner",
+        "Zoom",
+        maya,
+        "flood",
+        "They can share daily river levels from next month.",
+      ],
+      [
+        -63,
+        "Climate data workshop",
+        "Workshop or event",
+        "In person",
+        nadia,
+        "school",
+        "Twenty people joined. Most want shorter exercises.",
+      ],
+      [
+        -49,
+        "Flood model review",
+        "Project meeting",
+        "Teams",
+        you,
+        "flood",
+        "The model misses small streams. Arun will test finer data.",
+      ],
+      [
+        -42,
+        "Wetland mapping ideas",
+        "Collaboration discussion",
+        "Zoom",
+        tomas,
+        "wetland",
+        "Start with one wetland before scaling up.",
+      ],
+      [
+        -28,
+        "Rain gauge results",
+        "Project meeting",
+        "Teams",
+        leena,
+        "rain",
+        "Results accepted. The project can close.",
+      ],
+      [
+        -21,
+        "Farm adviser interviews",
+        "External partner",
+        "In person",
+        leena,
+        "drought",
+        "Advisers want planting advice at the top of page one.",
+      ],
+      [
+        -14,
+        "Team roundtable",
+        "Project meeting",
+        "In person",
+        you,
+        "",
+        "Two items are blocked. The website needs help from IT.",
+      ],
+      [
+        -7,
+        "Team roundtable",
+        "Project meeting",
+        "In person",
+        maya,
+        "",
+        "Alert dashboard is on track. Mid-term report goes to approval.",
+      ],
+      [
+        -5,
+        "Insurance pilot introduction",
+        "External partner",
+        "Teams",
+        kofi,
+        "insure",
+        "The partner will suggest districts by the end of the month.",
+      ],
+      [
+        -1,
+        "Dashboard walkthrough",
+        "Project meeting",
+        "Teams",
+        you,
+        "flood",
+        "Make the warning colours clearer and add a legend.",
+      ],
+    ] as const
+  ).map(([day, title, kind, source, authorName, project, summary], index) => ({
+    id: `n${index + 1}`,
+    project,
+    title,
+    kind,
+    source,
+    date: at(day),
+    summary,
+    authorName,
+  }));
+
+  const updates: HubExport["updates"] = [];
+  const log = (
+    target: { deliverable?: string; task?: string },
+    entries: Array<
+      [number, string, string, string, Array<{ name: string; url: string }>?]
+    >,
+  ) => {
+    for (const [day, by, status, note, files] of entries) {
+      updates.push({
+        id: `u${updates.length + 1}`,
+        deliverable: target.deliverable ?? "",
+        task: target.task,
+        project: "",
+        by,
+        date: at(day),
+        createdAt: `${at(day)}T05:00:00Z`,
+        note,
+        progress: 0,
+        status,
+        files: files ?? [],
+      });
+    }
+  };
+  const file = (name: string) => [{ name, url: "https://example.org/sample" }];
+
+  // Finished work was submitted and then approved by the project lead.
+  for (const item of deliverables.filter(({ status }) => status === "Done")) {
+    const lead = projects.find(({ id }) => id === item.project)?.lead ?? maya;
+    const due = Math.round((Date.parse(item.due) - Date.parse(today)) / 864e5);
+    log({ deliverable: item.id }, [
+      [due - 30, item.owner, "Pending → Doing", ""],
+      [
+        due - 5,
+        item.owner,
+        "Doing → Submitted",
+        "Ready for review.",
+        file(`${item.title}.pdf`),
+      ],
+      [due - 2, lead, "Submitted → Done", "Clear and complete, thank you."],
+    ]);
+  }
+  log({ deliverable: "d3" }, [
+    [-38, you, "Pending → Doing", "Started with the map page."],
+    [
+      -20,
+      you,
+      "",
+      "First version is ready to try.",
+      file("dashboard-draft.png"),
+    ],
+    [-8, maya, "", "Looks good. Please make the warning colours clearer."],
+    [-1, you, "", "New colours added. The legend is next."],
+  ]);
+  log({ deliverable: "d4" }, [
+    [-25, maya, "Pending → Doing", ""],
+    [
+      -2,
+      maya,
+      "Doing → Submitted",
+      "All sections are complete.",
+      file("mid-term-report.docx"),
+    ],
+  ]);
+  log({ deliverable: "d8" }, [
+    [-30, tomas, "Pending → Doing", ""],
+    [-6, tomas, "", "Pages are ready. The web address is still missing."],
+  ]);
+  log({ deliverable: "d9" }, [
+    [-19, arun, "", "The second season of data will arrive late."],
+  ]);
+  log({ deliverable: "d11" }, [
+    [-26, you, "Pending → Doing", ""],
+    [-4, you, "", "Exercises 1 to 5 are written.", file("workbook-part-1.pdf")],
+  ]);
+  log({ deliverable: "d13" }, [
+    [-46, tomas, "", "Paused until new images are available."],
+  ]);
+  log({ task: "t1" }, [
+    [-3, you, "Pending → Doing", "First flood matches well."],
+  ]);
+  log({ task: "t3" }, [
+    [
+      -6,
+      nadia,
+      "Doing → Blocked",
+      "Waiting for the translator to confirm dates",
+    ],
+  ]);
+  log({ task: "t4" }, [[-5, you, "Pending → Doing", ""]]);
+  log({ task: "t10" }, [
+    [-10, tomas, "Doing → Blocked", "IT has not approved the web address yet"],
+  ]);
+  log({ task: "t11" }, [
+    [
+      -1,
+      nadia,
+      "Doing → Submitted",
+      "Recorded and edited.",
+      file("lesson-1.mp4"),
+    ],
+  ]);
+
+  return {
+    exportedOn: today,
+    config: { team: { members: [you, maya, arun, nadia, tomas, leena, kofi] } },
+    projects,
+    deliverables,
+    updates,
+    meetings,
+    tasks,
+    approvals: [],
+  };
+}

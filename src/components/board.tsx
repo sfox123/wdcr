@@ -17,9 +17,16 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import { CalendarDays, GripVertical, Paperclip, Plus } from "lucide-react";
+import {
+  CalendarDays,
+  FileText,
+  GripVertical,
+  MessageCircle,
+  Plus,
+} from "lucide-react";
 import { startTransition, useEffect, useOptimistic, useState } from "react";
-import { saveWorkAction } from "@/app/work-actions";
+import { Avatar } from "@/components/avatar";
+import { useHubActions } from "@/components/hub-actions";
 import { relativeDay } from "@/lib/dates";
 import {
   type Actor,
@@ -35,6 +42,8 @@ import {
 
 const collision: CollisionDetection = (args) =>
   args.pointerCoordinates ? pointerWithin(args) : rectIntersection(args);
+
+const DONE_LIMIT = 4;
 
 /** Left and right arrows jump a whole column. */
 const keyboardCoordinates: KeyboardCoordinateGetter = (
@@ -68,6 +77,7 @@ export function Board({
   query: string;
   onOpen: (key: string, stage?: Stage) => void;
 }) {
+  const { sample, saveWork } = useHubActions();
   const [mineOnly, setMineOnly] = useState(false);
   const [projectId, setProjectId] = useState("");
   const [message, setMessage] = useState("");
@@ -127,7 +137,7 @@ export function Board({
     }
     startTransition(async () => {
       moveNow({ key: item.key, stage });
-      const result = await saveWorkAction({
+      const result = await saveWork({
         kind: item.kind,
         id: item.id,
         stage,
@@ -143,7 +153,7 @@ export function Board({
   return (
     <section className="mt-6">
       <div className="flex flex-wrap items-center gap-3">
-        <fieldset className="flex rounded-xl border border-[var(--line)] bg-[var(--surface)] p-1">
+        <fieldset className="flex rounded-full bg-[var(--surface)] p-1">
           <legend className="sr-only">Whose work to show</legend>
           {[
             { label: "Everyone", mine: false },
@@ -154,9 +164,9 @@ export function Board({
               type="button"
               aria-pressed={mineOnly === option.mine}
               onClick={() => setMineOnly(option.mine)}
-              className={`cursor-pointer rounded px-4 py-2 text-sm font-semibold ${
+              className={`cursor-pointer rounded-full px-4 py-2 text-sm font-semibold ${
                 mineOnly === option.mine
-                  ? "bg-[var(--accent)] text-[var(--on-accent)]"
+                  ? "bg-[var(--pop)] text-[var(--on-pop)]"
                   : ""
               }`}
             >
@@ -168,7 +178,7 @@ export function Board({
           aria-label="Filter by project"
           value={projectId}
           onChange={(event) => setProjectId(event.target.value)}
-          className="field max-w-60"
+          className="field max-w-60 rounded-full! border-transparent! text-sm!"
         >
           <option value="">All projects</option>
           {projects.map(([id, name]) => (
@@ -177,13 +187,15 @@ export function Board({
             </option>
           ))}
         </select>
-        <a
-          href="/quick?tab=task"
-          className="flex items-center gap-2 rounded-xl bg-[var(--pop)] px-4 py-2.5 text-sm font-bold text-[var(--on-pop)] sm:ml-auto"
-        >
-          <Plus size={18} aria-hidden="true" />
-          Add a task
-        </a>
+        {sample ? null : (
+          <a
+            href="/quick?tab=task"
+            className="flex items-center gap-2 rounded-full bg-[var(--pop)] px-5 py-2.5 text-sm font-semibold text-[var(--on-pop)] sm:ml-auto"
+          >
+            <Plus size={18} aria-hidden="true" />
+            Add a task
+          </a>
+        )}
       </div>
       <p className="mt-3 text-sm text-[var(--muted)]">
         Drag a card to move it, or click it to add notes, files and updates.
@@ -192,7 +204,7 @@ export function Board({
         role="status"
         className={
           message
-            ? "pop pointer-events-none fixed inset-x-4 bottom-5 z-10 mx-auto w-fit rounded-xl bg-[#14142b] px-5 py-3 font-semibold text-white shadow-xl ring-1 ring-white/30"
+            ? "pop pointer-events-none fixed inset-x-4 bottom-5 z-10 mx-auto w-fit rounded-full bg-[var(--ink)] px-5 py-3 font-semibold text-white shadow-xl ring-1 ring-white/30"
             : ""
         }
       >
@@ -226,7 +238,7 @@ export function Board({
         </div>
         <DragOverlay dropAnimation={null}>
           {dragging ? (
-            <div className="rotate-2 rounded-xl border-2 border-[var(--accent)] bg-[var(--surface)] p-4 shadow-xl">
+            <div className="rotate-2 rounded-2xl bg-[var(--surface)] p-4 shadow-xl">
               <CardBody item={dragging} today={today} />
             </div>
           ) : null}
@@ -248,23 +260,43 @@ function Column({
   onOpen: (key: string) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: stage.id });
+  const [showAll, setShowAll] = useState(false);
+  // Finished work piles up over the months: newest first, the rest on request.
+  const newest = stage.id === "done" ? items.toReversed() : items;
+  const shown =
+    stage.id === "done" && !showAll ? newest.slice(0, DONE_LIMIT) : newest;
   return (
     <section
       ref={setNodeRef}
       aria-label={stage.label}
-      className={`min-h-72 rounded-xl border-t-4 p-3 ${isOver ? "bg-[var(--accent-soft)]" : "bg-[var(--sunk)]"}`}
-      style={{ borderColor: stage.color }}
+      className={`min-h-72 rounded-3xl p-3 ${isOver ? "ring-3 ring-[var(--accent)] ring-inset" : ""}`}
+      style={{ background: stage.tint }}
     >
-      <h2 className="heading flex items-baseline justify-between px-1 text-xl font-bold">
+      <h2 className="heading flex items-center gap-2 px-2 pt-1 font-semibold">
+        <span
+          aria-hidden="true"
+          className="h-2 w-2 rounded-full"
+          style={{ background: stage.color }}
+        />
         {stage.label}
-        <span className="text-base text-[var(--muted)]">{items.length}</span>
+        <span className="ml-auto text-sm font-medium">{items.length}</span>
       </h2>
       <div className="mt-3 space-y-3">
-        {items.map((item) => (
+        {shown.map((item) => (
           <Card key={item.key} item={item} today={today} onOpen={onOpen} />
         ))}
+        {stage.id === "done" && items.length > DONE_LIMIT ? (
+          <button
+            type="button"
+            aria-expanded={showAll}
+            onClick={() => setShowAll(!showAll)}
+            className="w-full cursor-pointer rounded-2xl py-2 text-sm font-semibold"
+          >
+            {showAll ? "Show fewer" : `Show all ${items.length}`}
+          </button>
+        ) : null}
         {items.length ? null : (
-          <p className="px-1 py-6 text-sm text-[var(--muted)]">Nothing here</p>
+          <p className="px-2 py-6 text-sm">Nothing here</p>
         )}
       </div>
     </section>
@@ -286,12 +318,12 @@ function Card({
     <div
       ref={setNodeRef}
       {...listeners}
-      className={`relative cursor-grab rounded-xl border border-[var(--line)] bg-[var(--surface)] ${isDragging ? "opacity-30" : ""}`}
+      className={`relative cursor-grab rounded-2xl bg-[var(--surface)] ${isDragging ? "opacity-30" : ""}`}
     >
       <button
         type="button"
         onClick={() => onOpen(item.key)}
-        className="block w-full cursor-pointer rounded-xl p-4 pr-10 text-left"
+        className="block w-full cursor-pointer rounded-2xl p-4 text-left"
       >
         <CardBody item={item} today={today} />
       </button>
@@ -313,43 +345,66 @@ function CardBody({ item, today }: { item: WorkItem; today: string }) {
     item.due && item.due < today && !["done", "review"].includes(item.stage);
   return (
     <>
-      <span className="block text-xs font-semibold text-[var(--accent)]">
-        {item.kind === "task" ? "Task" : "Deliverable"}
-        {item.project ? ` · ${item.project.name}` : ""}
+      <span className="flex flex-wrap gap-1.5 pr-7 text-xs font-medium">
+        <span
+          className={`rounded-full px-2.5 py-1 ${item.kind === "task" ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "bg-[var(--soon-soft)] text-[var(--soon)]"}`}
+        >
+          {item.kind === "task" ? "Task" : "Deliverable"}
+        </span>
+        {late ? (
+          <span className="rounded-full bg-[var(--critical-soft)] px-2.5 py-1 text-[var(--critical)]">
+            Overdue
+          </span>
+        ) : null}
       </span>
-      <span className="mt-1 block break-words font-semibold leading-snug">
+      <span className="mt-2.5 block break-words font-semibold leading-snug">
         {item.title}
       </span>
+      {item.project ? (
+        <span className="mt-1 block text-xs text-[var(--muted)]">
+          {item.project.name}
+        </span>
+      ) : null}
       {item.stage === "blocked" && item.blockedReason ? (
         <span className="mt-2 block text-sm text-[var(--critical)]">
           {item.blockedReason}
         </span>
+      ) : item.content ? (
+        <span className="mt-2 line-clamp-2 text-sm text-[var(--muted)]">
+          {item.content}
+        </span>
       ) : null}
-      <span className="mt-2 block text-sm text-[var(--muted)]">
-        {item.owner || "No owner yet"}
+      <span className="mt-3 flex items-center gap-1.5 text-xs text-[var(--muted)]">
+        <CalendarDays size={14} aria-hidden="true" />
+        {item.due && item.stage === "done"
+          ? `Due date ${item.due}`
+          : item.due
+            ? `${item.due < today ? "Was due" : "Due"} ${relativeDay(today, item.due)}`
+            : "Due date not set"}
       </span>
-      <span
-        className={`mt-2 flex items-center gap-1.5 text-sm ${late ? "font-semibold text-[var(--critical)]" : "text-[var(--muted)]"}`}
-      >
-        <CalendarDays size={15} aria-hidden="true" />
-        {item.due
-          ? `${late ? "Overdue, was due" : "Due"} ${relativeDay(today, item.due)}`
-          : "Due date not set"}
-        {item.files.length ? (
-          <span className="ml-auto flex items-center gap-1">
-            <Paperclip size={14} aria-hidden="true" />
-            {item.files.length}
-            <span className="sr-only">files</span>
-          </span>
-        ) : null}
+      <span className="mt-3 flex justify-between text-xs text-[var(--muted)]">
+        <span>Progress</span>
+        <span>{item.progress}%</span>
       </span>
-      <span className="mt-3 block h-1.5 rounded bg-[var(--sunk)]">
+      <span className="mt-1.5 block h-1.5 rounded-full bg-[var(--accent-soft)]">
         <span
-          className="block h-full rounded bg-[var(--accent)]"
+          className="block h-full rounded-full bg-[var(--accent)]"
           style={{ width: `${item.progress}%` }}
         />
       </span>
-      <span className="sr-only">{item.progress}% complete</span>
+      <span className="mt-3 flex items-center gap-2 text-xs text-[var(--muted)]">
+        <Avatar name={item.owner} size={26} label />
+        <span className="ml-auto flex items-center gap-1 rounded-full bg-[var(--sunk)] px-2 py-1">
+          <FileText size={13} aria-hidden="true" />
+          {item.files.length}
+          <span className="sr-only">files</span>
+        </span>
+        <span className="flex items-center gap-1 rounded-full bg-[var(--sunk)] px-2 py-1">
+          <MessageCircle size={13} aria-hidden="true" />
+          {item.updates.length}
+          <span className="sr-only">updates</span>
+        </span>
+      </span>
     </>
   );
 }

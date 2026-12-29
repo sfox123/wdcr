@@ -1,49 +1,61 @@
 @import "tailwindcss";
 
 :root {
-  --radius-xl: 6px;
-  --radius-2xl: 6px;
-  --radius-3xl: 10px;
-  --background: #ffffff;
+  --radius-xl: 14px;
+  --radius-2xl: 16px;
+  --radius-3xl: 24px;
+  --background: #eaf5f2;
   --surface: #ffffff;
-  --sunk: #f0f0f7;
-  --text: #14142b;
-  --muted: #5c5c78;
-  --line: #d5d5e3;
-  --rail: #14142b;
-  --field: #3730d9;
-  --accent: #3730d9;
+  --sunk: #f2f7f6;
+  --text: #14282a;
+  --muted: #576b6b;
+  --line: #dbe7e4;
+  --ink: #12302f;
+  --field: #057f7b;
+  --accent: #057571;
   --on-accent: #ffffff;
-  --accent-soft: #e6e5fd;
-  --pop: #d3f24b;
-  --on-pop: #14142b;
-  --critical: #b3261e;
-  --critical-soft: #fde5e2;
-  --soon: #7d5200;
-  --soon-soft: #fbefc6;
-  --ok: #1b7038;
-  --ok-soft: #dcf2e3;
+  --accent-soft: #d9f1ed;
+  --pop: #ffd45e;
+  --on-pop: #14282a;
+  --tint-pink: #f9d5f0;
+  --tint-peach: #f9e0c5;
+  --tint-coral: #fdd3cc;
+  --tint-sky: #c3edf7;
+  --tint-lilac: #d5cffc;
+  --tint-mint: #cdeedd;
+  --critical: #a92f24;
+  --critical-soft: #fde6e2;
+  --soon: #7a5000;
+  --soon-soft: #fff0c4;
+  --ok: #1b6e3c;
+  --ok-soft: #dcf4e4;
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-  --background: #0f0f1c;
-  --surface: #1a1a2c;
-  --sunk: #252539;
-  --text: #ececf6;
-  --muted: #a9a9c4;
-  --line: #38384f;
-  --rail: #08080f;
-  --field: #3730d9;
-  --accent: #aaa8ff;
-  --on-accent: #14142b;
-  --accent-soft: #2c2a60;
-  --critical: #ff9d92;
-  --critical-soft: #45201f;
-  --soon: #ecc365;
-  --soon-soft: #3a300f;
-  --ok: #7fd49b;
-  --ok-soft: #18361f;
+  --background: #0c1817;
+  --surface: #162625;
+  --sunk: #1f3231;
+  --text: #e8f3f1;
+  --muted: #a3b8b5;
+  --line: #2d4341;
+  --ink: #081211;
+  --field: #086561;
+  --accent: #6fd3ca;
+  --on-accent: #08201f;
+  --accent-soft: #1b423f;
+  --tint-pink: #4b2c46;
+  --tint-peach: #4d3822;
+  --tint-coral: #532c27;
+  --tint-sky: #1b4550;
+  --tint-lilac: #38335f;
+  --tint-mint: #1f4735;
+  --critical: #ffa195;
+  --critical-soft: #45211d;
+  --soon: #f0ca72;
+  --soon-soft: #3b300f;
+  --ok: #86d8a3;
+  --ok-soft: #18382a;
   color-scheme: dark;
 }
 
@@ -69,20 +81,16 @@ input {
   outline-offset: 2px;
 }
 
-header :focus-visible {
-  outline-color: var(--pop);
-}
-
 .heading {
-  font-family: var(--font-heading), sans-serif;
-  letter-spacing: -0.005em;
+  font-family: var(--font-body), sans-serif;
+  letter-spacing: -0.02em;
 }
 
 @layer components {
   .field {
     width: 100%;
     border: 1px solid var(--line);
-    border-radius: 6px;
+    border-radius: 14px;
     background: var(--surface);
     padding: 0.625rem 0.75rem;
     font-size: 1rem;
@@ -91,8 +99,8 @@ header :focus-visible {
 
   .button {
     cursor: pointer;
-    border-radius: 6px;
-    padding: 0.625rem 1rem;
+    border-radius: 999px;
+    padding: 0.625rem 1.25rem;
     font-weight: 600;
   }
 
@@ -107,11 +115,27 @@ header :focus-visible {
     height: 2.75rem;
     cursor: pointer;
     place-items: center;
-    border-radius: 6px;
+    border-radius: 999px;
   }
 
   .icon-button:hover {
-    background: rgb(255 255 255 / 0.15);
+    background: var(--sunk);
+  }
+
+  .menu-row {
+    display: flex;
+    width: 100%;
+    cursor: pointer;
+    align-items: center;
+    gap: 0.75rem;
+    border-radius: 14px;
+    padding: 0.75rem;
+    text-align: left;
+    font-weight: 500;
+  }
+
+  .menu-row:hover {
+    background: var(--sunk);
   }
 }
 
