@@ -52,7 +52,21 @@ export async function loadAwsHubData(): Promise<HubExport> {
 
   return {
     exportedOn: meta.Item?.data?.exportedOn ?? "",
-    config: team.Item?.data ?? { team: { members: [] } },
+    config:
+      team.Item?.data ??
+      ({
+        team: {
+          members: [
+            "Giriraj Amarnath",
+            "Dhyey Bhatpuria",
+            "Niranga Alahacoon",
+            "Kalpani Jayamini",
+            "Shagar Thangaraj",
+            "Surya Kiran",
+            "Suman Padhee",
+          ],
+        },
+      } as HubExport["config"]),
     projects: projects as HubExport["projects"],
     deliverables: deliverables as HubExport["deliverables"],
     updates: updates as HubExport["updates"],

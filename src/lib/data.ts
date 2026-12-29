@@ -14,6 +14,8 @@ export type HubExport = {
     end?: string;
     reporting?: string;
     nextReport?: string;
+    lead?: string;
+    creator?: string;
   }>;
   deliverables: Array<{
     id: string;
@@ -44,8 +46,22 @@ export type HubExport = {
     source: string;
     date: string;
     summary: string;
+    body?: string;
+    attachmentName?: string;
+    attachmentKey?: string;
+    authorName?: string;
   }>;
-  tasks: unknown[];
+  tasks: Array<{
+    id: string;
+    title: string;
+    project: string;
+    owner: string;
+    ownerEmail?: string;
+    due: string;
+    status: "open" | "assigned" | "claimed" | "submitted" | "done";
+    creatorName?: string;
+    creatorEmail?: string;
+  }>;
   approvals: unknown[];
 };
 

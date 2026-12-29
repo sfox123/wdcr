@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { isAdminEmail } from "@/lib/access";
-import { addProjectAction, addTeamMemberAction } from "./actions";
+import { addTeamMemberAction } from "./actions";
 
 export default async function AdminPage({
   searchParams,
@@ -60,84 +60,6 @@ export default async function AdminPage({
               className="mt-5 cursor-pointer rounded-xl bg-[var(--accent)] px-5 py-3 font-semibold text-white"
             >
               Add member
-            </button>
-          </form>
-
-          <form
-            action={addProjectAction}
-            className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6"
-          >
-            <h2 className="heading text-2xl font-bold">Add a project</h2>
-            <label className="mt-5 block text-sm font-semibold">
-              Project name
-              <input
-                name="name"
-                required
-                className="mt-2 w-full rounded-xl border border-[var(--line)] bg-[var(--background)] px-4 py-3"
-              />
-            </label>
-            <label className="mt-4 block text-sm font-semibold">
-              Description
-              <textarea
-                name="description"
-                rows={3}
-                className="mt-2 w-full rounded-xl border border-[var(--line)] bg-[var(--background)] px-4 py-3"
-              />
-            </label>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <label className="block text-sm font-semibold">
-                Status
-                <select
-                  name="status"
-                  defaultValue="Active"
-                  className="mt-2 w-full rounded-xl border border-[var(--line)] bg-[var(--background)] px-4 py-3"
-                >
-                  <option>Planned</option>
-                  <option>Active</option>
-                  <option>On hold</option>
-                  <option>Completed</option>
-                </select>
-              </label>
-              <label className="block text-sm font-semibold">
-                Reporting
-                <select
-                  name="reporting"
-                  defaultValue="Monthly"
-                  className="mt-2 w-full rounded-xl border border-[var(--line)] bg-[var(--background)] px-4 py-3"
-                >
-                  <option>Weekly</option>
-                  <option>Fortnightly</option>
-                  <option>Monthly</option>
-                  <option>Quarterly</option>
-                  <option>Six-monthly</option>
-                  <option>Annual</option>
-                  <option>None</option>
-                </select>
-              </label>
-            </div>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <label className="block text-sm font-semibold">
-                Start date
-                <input
-                  name="startsOn"
-                  type="date"
-                  className="mt-2 w-full rounded-xl border border-[var(--line)] bg-[var(--background)] px-4 py-3"
-                />
-              </label>
-              <label className="block text-sm font-semibold">
-                End date
-                <input
-                  name="endsOn"
-                  type="date"
-                  className="mt-2 w-full rounded-xl border border-[var(--line)] bg-[var(--background)] px-4 py-3"
-                />
-              </label>
-            </div>
-            <button
-              type="submit"
-              className="mt-5 cursor-pointer rounded-xl bg-[var(--accent)] px-5 py-3 font-semibold text-white"
-            >
-              Add project
             </button>
           </form>
         </div>

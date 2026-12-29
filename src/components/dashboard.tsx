@@ -12,12 +12,18 @@ import {
   LogOut,
   Moon,
   NotebookPen,
+  Plus,
   Search,
   Sparkles,
   Sun,
   Users,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import {
+  claimTaskAction,
+  finishTaskAction,
+  submitTaskAction,
+} from "@/app/task-actions";
 import type { HubExport } from "@/lib/data";
 
 export type View =
@@ -92,6 +98,14 @@ export function Dashboard({
         <div className="flex items-center justify-between lg:block">
           <div>
             <div className="flex items-center gap-3">
+              <a
+                href="/quick"
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[var(--accent)] text-white shadow-md transition hover:-translate-y-0.5"
+                aria-label="Quick add project, task or note"
+                title="Quick add"
+              >
+                <Plus size={20} aria-hidden="true" />
+              </a>
               <div className="grid h-11 w-11 place-items-center rounded-2xl bg-[#f7bd3b] text-[var(--rail)] shadow-lg">
                 <Sparkles size={22} aria-hidden="true" />
               </div>
@@ -492,10 +506,66 @@ function Deliverables({
 }
 
 function Actions({ data }: { data: HubExport }) {
+  const projectById = new Map(
+    data.projects.map((project) => [project.id, project]),
+  );
   return (
-    <section className="mt-8 rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6">
+    <section className="mt-8 grid gap-4">
       {data.tasks.length ? (
-        <p>Action items are ready for the next workflow phase.</p>
+        data.tasks.map((task) => (
+          <article
+            key={task.id}
+            className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-5"
+          >
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">
+                  {task.status.replace("_", " ")}
+                </p>
+                <h2 className="heading mt-2 text-xl font-bold">{task.title}</h2>
+                <p className="mt-2 text-sm text-[var(--muted)]">
+                  {projectById.get(task.project)?.name || "Stand-alone"} ·{" "}
+                  {task.owner || "Unassigned"} · Due {task.due || "Not set"}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {["open", "assigned"].includes(task.status) ? (
+                  <form action={claimTaskAction}>
+                    <input type="hidden" name="taskId" value={task.id} />
+                    <button
+                      type="submit"
+                      className="cursor-pointer rounded-xl border border-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--accent)]"
+                    >
+                      Claim
+                    </button>
+                  </form>
+                ) : null}
+                {task.status === "claimed" ? (
+                  <form action={submitTaskAction}>
+                    <input type="hidden" name="taskId" value={task.id} />
+                    <button
+                      type="submit"
+                      className="cursor-pointer rounded-xl bg-[var(--soon)] px-4 py-2 text-sm font-semibold text-white"
+                    >
+                      Mark for approval
+                    </button>
+                  </form>
+                ) : null}
+                {task.status === "submitted" ? (
+                  <form action={finishTaskAction}>
+                    <input type="hidden" name="taskId" value={task.id} />
+                    <button
+                      type="submit"
+                      className="cursor-pointer rounded-xl bg-[var(--ok)] px-4 py-2 text-sm font-semibold text-white"
+                    >
+                      Approve & finish
+                    </button>
+                  </form>
+                ) : null}
+              </div>
+            </div>
+          </article>
+        ))
       ) : (
         <EmptyState label="No actions yet. The next roundtable can create the first one." />
       )}
@@ -516,6 +586,21 @@ function Notes({ data }: { data: HubExport }) {
           </div>
           <h2 className="heading mt-4 text-2xl font-bold">{note.title}</h2>
           <p className="mt-3 leading-7 text-[var(--muted)]">{note.summary}</p>
+          {note.body ? (
+            <details className="mt-4 rounded-2xl bg-[var(--sunk)] p-4">
+              <summary className="cursor-pointer text-sm font-semibold">
+                Full transcript / notes
+              </summary>
+              <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-[var(--muted)]">
+                {note.body}
+              </p>
+            </details>
+          ) : null}
+          {note.attachmentName ? (
+            <p className="mt-4 text-sm font-semibold text-[var(--accent)]">
+              Attachment: {note.attachmentName}
+            </p>
+          ) : null}
           <p className="mt-5 text-xs text-[var(--muted)]">
             {note.date} · {note.source}
           </p>
