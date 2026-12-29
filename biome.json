@@ -19,6 +19,6 @@
     }
   },
   "files": {
-    "includes": ["src/**", "proxy.ts", "next.config.ts", "postcss.config.mjs"]
+    "includes": ["src/**", "next.config.ts", "postcss.config.mjs"]
   }
 }

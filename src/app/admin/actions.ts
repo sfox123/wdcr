@@ -27,6 +27,6 @@ export async function addTeamMemberAction(formData: FormData) {
     throw new Error("invalid_team_member");
   }
 
-  await addTeamMember(parsed.data.name);
-  redirect("/admin?added=member");
+  const added = await addTeamMember(parsed.data.name);
+  redirect(added ? "/admin?added=member" : "/admin?added=already");
 }

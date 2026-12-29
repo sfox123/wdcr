@@ -5,11 +5,14 @@ import { Logo } from "@/components/logo";
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; callbackUrl?: string }>;
 }) {
   const session = await auth();
   if (session) redirect("/");
   const params = await searchParams;
+  // Return to the link they opened, but only ever inside the hub.
+  const next = params.callbackUrl ?? "";
+  const redirectTo = /^\/(?![/\\])/.test(next) ? next : "/";
 
   return (
     <main className="min-h-screen grid place-items-center p-5">
@@ -36,7 +39,7 @@ export default async function SignInPage({
         <form
           action={async () => {
             "use server";
-            await signIn("microsoft-entra-id", { redirectTo: "/" });
+            await signIn("microsoft-entra-id", { redirectTo });
           }}
           className="mt-8"
         >

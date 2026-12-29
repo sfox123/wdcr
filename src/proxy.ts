@@ -4,12 +4,15 @@ import { auth } from "@/auth";
 export default auth((request) => {
   if (!request.auth) {
     const signIn = new URL("/signin", request.url);
-    signIn.searchParams.set("callbackUrl", request.nextUrl.pathname);
+    signIn.searchParams.set(
+      "callbackUrl",
+      request.nextUrl.pathname + request.nextUrl.search,
+    );
     return NextResponse.redirect(signIn);
   }
   return NextResponse.next();
 });
 
 export const config = {
-  matcher: ["/", "/projects/:path*", "/notes/:path*", "/people/:path*"],
+  matcher: ["/", "/quick", "/admin"],
 };

@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import { choose, defaultSeed } from "@/lib/avatar";
+import { choose, defaultSeed, hairStyle, isMale } from "@/lib/avatar";
 import { personKey } from "@/lib/people";
 
 const backgrounds = [
@@ -32,6 +32,48 @@ const hairStyles = [
   },
   { back: "", front: "M12 15c1-5 4-7 8-7s7 2 8 7c-5-2-11-2-16 0Z" },
   { back: "", front: "" },
+  // Side parting, quiff, spikes, thinning on top, short curls.
+  {
+    back: "",
+    front:
+      "M11 18c-1.500-8 3-12 9-12s10.500 4 9 12c-.8-2.500-1.500-4-2.500-5-4 .5-8-.3-10.500-2.500-1 2.500-3 4-5 7.500Z",
+  },
+  {
+    back: "",
+    front:
+      "M11.200 17c-1.500-6 .5-9 3-10 2-3 8-4.500 12-2 3 1.500 3.500 6 2.600 12-.6-2-1.200-3.500-2.300-4.500-4 1-9 .8-12.500-.5-1.500 1-2.200 3-2.800 5Z",
+  },
+  {
+    back: "",
+    front:
+      "M11 17l-.5-6 3 1 .5-5 3.500 2.500L20 4l2.500 5.500L26 7l.5 5 3-1-.5 6c-1-2-2-3.200-3-4-4-1-8-1-12 0-1 .8-2 2-3 4Z",
+  },
+  {
+    back: "",
+    front:
+      "M11.700 20c-1.900-2.800-1.300-6.300 1.500-8.200 1.300 2.400.6 5.700-1.500 8.200ZM28.300 20c1.900-2.800 1.300-6.300-1.500-8.200-1.300 2.400-.6 5.700 1.500 8.200Z",
+  },
+  {
+    back: "",
+    front:
+      "M11 17c-2-2-1.500-5 .5-6 .2-3 3-4.500 5-3.700 1.500-2 5.500-2 7 0 2-.8 4.800.7 5 3.700 2 1 2.500 4 .5 6-.7-2-1.800-3.300-3-4-3 1-9 1-12 0-1.200.7-2.300 2-3 4Z",
+  },
+] as const;
+const fullBeard =
+  "M11.600 21c.3 6 3.500 9.700 8.400 9.700s8.100-3.700 8.400-9.700c-1.500 2-3 2.600-5 2.400-1.200-.6-5.600-.6-6.800 0-2 .2-3.500-.4-5-2.400Z";
+const beards = [
+  { path: "", opacity: 1 },
+  { path: "", opacity: 1 },
+  { path: fullBeard, opacity: 1 },
+  { path: fullBeard, opacity: 0.25 },
+  {
+    path: "M15.800 24.200c1-1.700 3.200-1.700 4.200-.7 1-1 3.200-1 4.200.7-1.500.5-3.200.3-4.200-.3-1 .6-2.700.8-4.200.3Z",
+    opacity: 1,
+  },
+  {
+    path: "M17.300 27.300h5.400c0 2.200-1.200 3.300-2.700 3.300s-2.700-1.100-2.700-3.300Z",
+    opacity: 1,
+  },
 ] as const;
 const mouths = [
   "M16.500 25q3.500 3.500 7 0",
@@ -40,7 +82,9 @@ const mouths = [
 ] as const;
 
 export function Face({ seed, size }: { seed: number; size: number }) {
-  const style = choose(hairStyles, seed, 4);
+  const style = hairStyles[hairStyle(seed)];
+  const male = isMale(seed);
+  const beard = male ? choose(beards, seed, 8) : beards[0];
   const skin = choose(skins, seed, 2);
   // Brown hair would disappear against the two darkest skin tones.
   const hair = choose(
@@ -63,14 +107,33 @@ export function Face({ seed, size }: { seed: number; size: number }) {
         fill={choose(shirts, seed, 5)}
       />
       <path d="M16.500 26h7v6a3.500 3.500 0 0 1-7 0Z" fill={skin} />
+      {male ? (
+        <g fill={skin}>
+          <circle cx="11.400" cy="20.500" r="1.900" />
+          <circle cx="28.600" cy="20.500" r="1.900" />
+        </g>
+      ) : null}
       <ellipse cx="20" cy="20" rx="8.500" ry="9.500" fill={skin} />
+      <path d={beard.path} fill={hair} opacity={beard.opacity} />
       <path d={style.front} fill={hair} />
       <circle cx="16.500" cy="20" r="1.100" fill="#241c1a" />
       <circle cx="23.500" cy="20" r="1.100" fill="#241c1a" />
+      {male ? (
+        <path
+          d="M14.700 17.200q1.800-1 3.600 0M21.700 17.200q1.800-1 3.600 0"
+          fill="none"
+          stroke={hair}
+          strokeWidth="1.100"
+          strokeLinecap="round"
+        />
+      ) : null}
       <path
         d={choose(mouths, seed, 6)}
         fill="none"
-        stroke="#241c1a"
+        // A dark mouth would vanish in a full beard.
+        stroke={
+          beard.path === fullBeard && beard.opacity === 1 ? skin : "#241c1a"
+        }
         strokeWidth="1.200"
         strokeLinecap="round"
       />

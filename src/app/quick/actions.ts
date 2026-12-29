@@ -7,6 +7,7 @@ import { auth } from "@/auth";
 import { isAdminEmail, isAllowedEmail } from "@/lib/access";
 import { dynamo, dynamoTable } from "@/lib/aws";
 import { addDeliverable, addNote, addProject, addTask } from "@/lib/aws-write";
+import { notifyAssigned } from "@/lib/notify";
 import { samePerson } from "@/lib/people";
 
 async function requireMember() {
@@ -112,11 +113,19 @@ export async function createTaskAction(formData: FormData) {
   });
   if (!parsed.success) throw new Error("invalid_task");
 
-  await addTask({
+  const id = await addTask({
     ...parsed.data,
     ownerName: parsed.data.ownerName ?? "",
     creatorName: session.name,
     creatorEmail: session.email,
+  });
+  await notifyAssigned({
+    kind: "task",
+    id,
+    title: parsed.data.title,
+    owner: parsed.data.ownerName ?? "",
+    due: parsed.data.dueOn,
+    assignedBy: session.name,
   });
   redirect("/?view=board");
 }
@@ -149,11 +158,19 @@ export async function createDeliverableAction(formData: FormData) {
     throw new Error("deliverable_lead_required");
   }
 
-  await addDeliverable({
+  const id = await addDeliverable({
     ...parsed.data,
     ownerName: parsed.data.ownerName ?? "Not set",
     creatorName: session.name,
     creatorEmail: session.email,
+  });
+  await notifyAssigned({
+    kind: "deliverable",
+    id,
+    title: parsed.data.title,
+    owner: parsed.data.ownerName ?? "",
+    due: parsed.data.dueOn,
+    assignedBy: session.name,
   });
   redirect("/?view=board");
 }

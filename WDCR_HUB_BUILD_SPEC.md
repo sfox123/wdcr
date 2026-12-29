@@ -747,7 +747,7 @@ Filters and tabs live in the URL so views can be shared.
 
 Changed 29 Dec 2026 to a soft, rounded style: mint page, white cards without borders, teal fields, yellow for the selected item and main button, and pastel board columns. An icon menu with labels sits on the left, and at the bottom on phones. Font through `next/font`: Inter. The logo is `src/components/logo.tsx`. All tokens, with their dark versions, live in `src/app/globals.css`; use them instead of fixed colours.
 
-**Avatars** are drawn in the browser from a number (`src/components/avatar.tsx`), so no photo or name goes to another service. Everyone starts with one made from their name and can change only their own.
+**Avatars** are drawn in the browser from a number (`src/components/avatar.tsx`), so no photo or name goes to another service. Everyone starts with a male face made from their name and can change only their own.
 
 **Sample page.** `/sample` shows the same screens filled with an invented team about four months in (`src/lib/sample-data.ts`). It needs a sign-in online, keeps every change in the browser tab, and must never read or write the real database.
 
@@ -809,6 +809,7 @@ Server-gathered facts only: project details, deliverable states, latest updates,
 | Report reminder | 7 days and 1 day before | To the project lead |
 
 - **Channels:** Teams through a Workflows webhook for the group channel; email for personal messages. One setting per person to turn off digests.
+- **Built so far:** creating a task or deliverable emails its owner through the SNS topic (`src/lib/notify.ts`). Each person needs a confirmed subscription with the filter `{"recipient": ["their address"]}`; without a filter they receive everyone's messages.
 - Cron runs in UTC: 08:30 in Colombo is `0 3 * * 1`. Protect the routes with `CRON_SECRET`, and record each send so a retry never sends twice.
 - **SharePoint:** store links in the first release. A file picker through Microsoft Graph is phase 5 and needs tenant administrator consent.
 - **Files:** upload straight from the browser to Supabase Storage with a signed URL, because hosting limits request size. Allow pdf, docx, xlsx, pptx, csv, txt, md, json and images up to 50 MB. Serve through short-lived signed URLs.

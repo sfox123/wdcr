@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { isAdminEmail } from "@/lib/access";
+import { loadAwsHubData } from "@/lib/aws-data";
 import { addTeamMemberAction } from "./actions";
 
 export default async function AdminPage({
@@ -14,6 +15,7 @@ export default async function AdminPage({
   }
 
   const params = await searchParams;
+  const { members } = (await loadAwsHubData()).config.team;
 
   return (
     <main className="min-h-screen bg-[var(--background)] p-5 sm:p-8">
@@ -24,10 +26,10 @@ export default async function AdminPage({
         >
           ← Back to the Hub
         </a>
-        <h1 className="heading mt-5 text-4xl font-semibold">Fresh start</h1>
+        <h1 className="heading mt-5 text-4xl font-semibold">Team</h1>
         <p className="mt-3 max-w-2xl leading-7 text-[var(--muted)]">
-          Add the real team and first project. The old demo records have been
-          cleared.
+          People listed here can be given work. Adding a name does not let
+          someone sign in; their email must also be on the allowed list.
         </p>
 
         {params.added ? (
@@ -35,8 +37,8 @@ export default async function AdminPage({
             role="status"
             className="mt-5 rounded-2xl bg-[var(--ok-soft)] p-4 text-sm font-semibold text-[var(--ok)]"
           >
-            {params.added === "project"
-              ? "Project added."
+            {params.added === "already"
+              ? "That person is already on the team."
               : "Team member added."}
           </p>
         ) : null}
@@ -64,6 +66,16 @@ export default async function AdminPage({
               Add member
             </button>
           </form>
+          <section className="rounded-3xl bg-[var(--surface)] p-6">
+            <h2 className="heading text-2xl font-semibold">
+              On the team ({members.length})
+            </h2>
+            <ul className="mt-5 space-y-3">
+              {members.map((name) => (
+                <li key={name}>{name}</li>
+              ))}
+            </ul>
+          </section>
         </div>
       </section>
     </main>

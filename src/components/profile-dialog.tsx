@@ -4,10 +4,12 @@ import { LogOut, Moon, Settings, Shuffle, Sun, X } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Face, useAvatarSeed } from "@/components/avatar";
 import { useHubActions } from "@/components/hub-actions";
-import { MAX_SEED } from "@/lib/avatar";
+import { randomSeed } from "@/lib/avatar";
 
 const randomFaces = () =>
-  Array.from({ length: 11 }, () => Math.floor(Math.random() * MAX_SEED));
+  Array.from({ length: 11 }, (_, index) =>
+    randomSeed(index < 8 ? "male" : "female"),
+  );
 
 export function ProfileDialog({
   name,

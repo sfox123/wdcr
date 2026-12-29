@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     await sendEmail({
       to: recipients,
       subject: "WDCR Hub · weekly digest",
-      html: "<h1>WDCR Hub</h1><p>Your weekly digest is ready. Open the hub to review overdue work, approvals and upcoming reports.</p>",
+      text: "Your weekly digest is ready. Open the hub to review overdue work, approvals and upcoming reports.",
     });
     return NextResponse.json({ ok: true, recipients: recipients.length });
   } catch (error) {

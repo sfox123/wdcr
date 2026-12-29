@@ -3,6 +3,7 @@ import "server-only";
 import { GetCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { dynamo, dynamoTable } from "@/lib/aws";
 import type { HubExport } from "@/lib/data";
+import { startingTeam } from "@/lib/team";
 
 async function queryPrefix(prefix: string) {
   const response = await dynamo.send(
@@ -56,19 +57,7 @@ export async function loadAwsHubData(): Promise<HubExport> {
     exportedOn: meta.Item?.data?.exportedOn ?? "",
     config:
       team.Item?.data ??
-      ({
-        team: {
-          members: [
-            "Giriraj Amarnath",
-            "Dhyey Bhatpuria",
-            "Niranga Alahacoon",
-            "Kalpani Jayamini",
-            "Shagar Thangaraj",
-            "Surya Kiran",
-            "Suman Padhee",
-          ],
-        },
-      } as HubExport["config"]),
+      ({ team: { members: startingTeam } } as HubExport["config"]),
     projects: projects as HubExport["projects"],
     deliverables: deliverables as HubExport["deliverables"],
     updates: updates as HubExport["updates"],
