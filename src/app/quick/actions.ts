@@ -1,10 +1,12 @@
 "use server";
 
+import { GetCommand } from "@aws-sdk/lib-dynamodb";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { auth } from "@/auth";
-import { isAllowedEmail } from "@/lib/access";
-import { addNote, addProject, addTask } from "@/lib/aws-write";
+import { isAdminEmail, isAllowedEmail } from "@/lib/access";
+import { dynamo, dynamoTable } from "@/lib/aws";
+import { addDeliverable, addNote, addProject, addTask } from "@/lib/aws-write";
 
 async function requireMember() {
   const session = await auth();
@@ -61,6 +63,23 @@ const noteSchema = z.object({
   attachmentName: z.string().trim().optional(),
 });
 
+const deliverableSchema = z.object({
+  title: z.string().trim().min(2).max(180),
+  projectId: z.string().min(1),
+  type: z.enum([
+    "Report",
+    "Data",
+    "Tool",
+    "Training",
+    "Journal article",
+    "Model",
+    "Other",
+  ]),
+  ownerName: z.string().trim().optional(),
+  dueOn: z.string().optional(),
+  notes: z.string().trim().max(2000),
+});
+
 export async function createProjectAction(formData: FormData) {
   const session = await requireMember();
   const parsed = projectSchema.safeParse({
@@ -99,6 +118,43 @@ export async function createTaskAction(formData: FormData) {
     creatorEmail: session.email,
   });
   redirect("/?view=actions");
+}
+
+export async function createDeliverableAction(formData: FormData) {
+  const session = await requireMember();
+  const parsed = deliverableSchema.safeParse({
+    title: formData.get("title"),
+    projectId: formData.get("projectId"),
+    type: formData.get("type"),
+    ownerName: formData.get("ownerName") || undefined,
+    dueOn: formData.get("dueOn") || undefined,
+    notes: formData.get("notes") ?? "",
+  });
+  if (!parsed.success) throw new Error("invalid_deliverable");
+
+  const project = await dynamo.send(
+    new GetCommand({
+      TableName: dynamoTable,
+      Key: { PK: "DATA", SK: `PROJECT#${parsed.data.projectId}` },
+    }),
+  );
+  const projectData = project.Item?.data;
+  if (!projectData) throw new Error("project_not_found");
+
+  const isLead =
+    projectData.lead === session.name ||
+    projectData.creatorEmail === session.email;
+  if (!isLead && !isAdminEmail(session.email)) {
+    throw new Error("deliverable_lead_required");
+  }
+
+  await addDeliverable({
+    ...parsed.data,
+    ownerName: parsed.data.ownerName ?? "Not set",
+    creatorName: session.name,
+    creatorEmail: session.email,
+  });
+  redirect("/?view=deliverables");
 }
 
 export async function createNoteAction(formData: FormData) {

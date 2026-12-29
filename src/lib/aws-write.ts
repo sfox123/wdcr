@@ -105,6 +105,44 @@ export async function addTask(input: {
   );
 }
 
+export async function addDeliverable(input: {
+  title: string;
+  projectId: string;
+  type: string;
+  ownerName: string;
+  ownerEmail?: string;
+  dueOn?: string;
+  notes: string;
+  creatorName: string;
+  creatorEmail: string;
+}) {
+  const id = randomUUID();
+  await dynamo.send(
+    new PutCommand({
+      TableName: dynamoTable,
+      Item: {
+        PK: "DATA",
+        SK: `DELIVERABLE#${id}`,
+        data: {
+          id,
+          project: input.projectId,
+          title: input.title,
+          type: input.type,
+          owner: input.ownerName,
+          ownerEmail: input.ownerEmail || "",
+          due: input.dueOn || "",
+          status: "In progress",
+          progress: 0,
+          notes: input.notes,
+          creatorName: input.creatorName,
+          creatorEmail: input.creatorEmail,
+          createdAt: new Date().toISOString(),
+        },
+      },
+    }),
+  );
+}
+
 export async function addNote(input: {
   title: string;
   projectId?: string;

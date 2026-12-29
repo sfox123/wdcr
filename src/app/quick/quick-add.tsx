@@ -3,6 +3,7 @@
 import { Mic, MicOff, Plus, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import {
+  createDeliverableAction,
   createNoteAction,
   createProjectAction,
   createTaskAction,
@@ -30,7 +31,9 @@ export function QuickAdd({
   userName: string;
   today: string;
 }) {
-  const [tab, setTab] = useState<"project" | "task" | "note">("note");
+  const [tab, setTab] = useState<"project" | "deliverable" | "task" | "note">(
+    "note",
+  );
   const [body, setBody] = useState("");
   const [summary, setSummary] = useState("");
   const [dictating, setDictating] = useState(false);
@@ -150,7 +153,7 @@ export function QuickAdd({
         </div>
 
         <div className="mt-7 flex gap-2 overflow-x-auto">
-          {(["note", "project", "task"] as const).map((item) => (
+          {(["note", "project", "deliverable", "task"] as const).map((item) => (
             <button
               key={item}
               type="button"
@@ -165,7 +168,9 @@ export function QuickAdd({
                 ? "Meeting / Note"
                 : item === "project"
                   ? "Project"
-                  : "Task"}
+                  : item === "deliverable"
+                    ? "Deliverable"
+                    : "Task"}
             </button>
           ))}
         </div>
@@ -261,6 +266,100 @@ export function QuickAdd({
               className="cursor-pointer rounded-xl bg-[var(--accent)] px-5 py-3 font-semibold text-white"
             >
               Create project
+            </button>
+          </form>
+        ) : null}
+
+        {tab === "deliverable" ? (
+          <form
+            action={createDeliverableAction}
+            className="mt-5 grid gap-4 rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6"
+          >
+            <h2 className="heading text-2xl font-bold">
+              Add a project deliverable
+            </h2>
+            <p className="text-sm text-[var(--muted)]">
+              Project leaders and administrators can add and manage
+              deliverables.
+            </p>
+            <label className="text-sm font-semibold">
+              Deliverable title
+              <input
+                name="title"
+                required
+                className="mt-2 w-full rounded-xl border border-[var(--line)] bg-[var(--background)] px-4 py-3"
+              />
+            </label>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="text-sm font-semibold">
+                Project
+                <select
+                  name="projectId"
+                  required
+                  className="mt-2 w-full rounded-xl border border-[var(--line)] bg-[var(--background)] px-4 py-3"
+                >
+                  <option value="">Choose a project</option>
+                  {projects.map((project) => (
+                    <option key={project.id} value={project.id}>
+                      {project.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-sm font-semibold">
+                Type
+                <select
+                  name="type"
+                  defaultValue="Report"
+                  className="mt-2 w-full rounded-xl border border-[var(--line)] bg-[var(--background)] px-4 py-3"
+                >
+                  <option>Report</option>
+                  <option>Data</option>
+                  <option>Tool</option>
+                  <option>Training</option>
+                  <option>Journal article</option>
+                  <option>Model</option>
+                  <option>Other</option>
+                </select>
+              </label>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="text-sm font-semibold">
+                Owner
+                <select
+                  name="ownerName"
+                  className="mt-2 w-full rounded-xl border border-[var(--line)] bg-[var(--background)] px-4 py-3"
+                >
+                  <option value="">Not set</option>
+                  {team.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-sm font-semibold">
+                Due date
+                <input
+                  name="dueOn"
+                  type="date"
+                  className="mt-2 w-full rounded-xl border border-[var(--line)] bg-[var(--background)] px-4 py-3"
+                />
+              </label>
+            </div>
+            <label className="text-sm font-semibold">
+              Notes
+              <textarea
+                name="notes"
+                rows={3}
+                className="mt-2 w-full rounded-xl border border-[var(--line)] bg-[var(--background)] px-4 py-3"
+              />
+            </label>
+            <button
+              type="submit"
+              className="cursor-pointer rounded-xl bg-[var(--accent)] px-5 py-3 font-semibold text-white"
+            >
+              Add deliverable
             </button>
           </form>
         ) : null}
