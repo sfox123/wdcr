@@ -25,7 +25,7 @@ export async function claimTaskAction(formData: FormData) {
     userEmail: session.email,
     isAdmin: isAdminEmail(session.email),
   });
-  redirect("/?view=actions");
+  redirect("/?view=board");
 }
 
 export async function updateTaskProgressAction(formData: FormData) {
@@ -41,7 +41,7 @@ export async function updateTaskProgressAction(formData: FormData) {
     userEmail: session.email,
     isAdmin: isAdminEmail(session.email),
   });
-  redirect("/?view=actions");
+  redirect("/?view=board");
 }
 
 export async function submitTaskAction(formData: FormData) {
@@ -57,7 +57,7 @@ export async function submitTaskAction(formData: FormData) {
     userEmail: session.email,
     isAdmin: isAdminEmail(session.email),
   });
-  redirect("/?view=actions");
+  redirect("/?view=board");
 }
 
 export async function finishTaskAction(formData: FormData) {
@@ -70,5 +70,5 @@ export async function finishTaskAction(formData: FormData) {
     userEmail: session.email,
     isAdmin: isAdminEmail(session.email),
   });
-  redirect("/?view=actions");
+  redirect("/?view=board");
 }

@@ -28,12 +28,19 @@ import {
 import type { HubExport } from "@/lib/data";
 
 export type View =
-  "overview" | "projects" | "deliverables" | "actions" | "notes" | "people";
+  | "overview"
+  | "projects"
+  | "deliverables"
+  | "board"
+  | "actions"
+  | "notes"
+  | "people";
 
 const nav: Array<{ id: View; label: string; icon: typeof LayoutDashboard }> = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "projects", label: "Projects", icon: BriefcaseBusiness },
   { id: "deliverables", label: "Deliverables", icon: ClipboardCheck },
+  { id: "board", label: "Board", icon: CheckCircle2 },
   { id: "actions", label: "Actions", icon: CheckCircle2 },
   { id: "notes", label: "Notes", icon: NotebookPen },
   { id: "people", label: "People", icon: Users },
@@ -240,7 +247,9 @@ export function Dashboard({
             projectById={projectById}
           />
         ) : null}
-        {view === "actions" ? <Actions data={data} /> : null}
+        {view === "board" || view === "actions" ? (
+          <Actions data={data} />
+        ) : null}
         {view === "notes" ? <Notes data={data} /> : null}
         {view === "people" ? <People data={data} /> : null}
       </section>

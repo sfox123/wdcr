@@ -222,10 +222,7 @@ export async function updateTaskStatus(input: {
         projectResult.Item?.data?.lead === input.userName ||
         projectResult.Item?.data?.creatorEmail === input.userEmail;
     } else if (!task.project) {
-      canFinish =
-        canFinish ||
-        task.creatorEmail === input.userEmail ||
-        task.ownerEmail === input.userEmail;
+      canFinish = canFinish || task.creatorEmail === input.userEmail;
     }
     if (!canFinish) throw new Error("task_finish_not_allowed");
   }

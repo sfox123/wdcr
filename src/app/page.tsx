@@ -8,6 +8,7 @@ const views = new Set<View>([
   "overview",
   "projects",
   "deliverables",
+  "board",
   "actions",
   "notes",
   "people",
