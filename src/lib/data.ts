@@ -58,9 +58,17 @@ export type HubExport = {
     owner: string;
     ownerEmail?: string;
     due: string;
-    status: "open" | "assigned" | "claimed" | "submitted" | "done";
+    status: "open" | "assigned" | "doing" | "blocked" | "submitted" | "done";
     creatorName?: string;
     creatorEmail?: string;
+    progress?: number;
+    note?: string;
+    blockedReason?: string;
+    attachmentName?: string;
+    attachmentKey?: string;
+    submittedAt?: string;
+    approvedAt?: string;
+    approvedBy?: string;
   }>;
   approvals: unknown[];
 };

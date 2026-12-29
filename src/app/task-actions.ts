@@ -20,7 +20,23 @@ export async function claimTaskAction(formData: FormData) {
   const session = await requireMember();
   await updateTaskStatus({
     taskId: String(formData.get("taskId")),
-    status: "claimed",
+    status: "assigned",
+    userName: session.name,
+    userEmail: session.email,
+    isAdmin: isAdminEmail(session.email),
+  });
+  redirect("/?view=actions");
+}
+
+export async function updateTaskProgressAction(formData: FormData) {
+  const session = await requireMember();
+  await updateTaskStatus({
+    taskId: String(formData.get("taskId")),
+    status: formData.get("status") as "assigned" | "doing" | "blocked",
+    progress: Number(formData.get("progress") || 0),
+    note: String(formData.get("note") || ""),
+    attachmentName: String(formData.get("attachmentName") || ""),
+    attachmentKey: String(formData.get("attachmentKey") || ""),
     userName: session.name,
     userEmail: session.email,
     isAdmin: isAdminEmail(session.email),
@@ -33,6 +49,10 @@ export async function submitTaskAction(formData: FormData) {
   await updateTaskStatus({
     taskId: String(formData.get("taskId")),
     status: "submitted",
+    progress: Number(formData.get("progress") || 100),
+    note: String(formData.get("note") || ""),
+    attachmentName: String(formData.get("attachmentName") || ""),
+    attachmentKey: String(formData.get("attachmentKey") || ""),
     userName: session.name,
     userEmail: session.email,
     isAdmin: isAdminEmail(session.email),
@@ -45,6 +65,7 @@ export async function finishTaskAction(formData: FormData) {
   await updateTaskStatus({
     taskId: String(formData.get("taskId")),
     status: "done",
+    note: String(formData.get("note") || ""),
     userName: session.name,
     userEmail: session.email,
     isAdmin: isAdminEmail(session.email),

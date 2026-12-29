@@ -23,6 +23,7 @@ import {
   claimTaskAction,
   finishTaskAction,
   submitTaskAction,
+  updateTaskProgressAction,
 } from "@/app/task-actions";
 import type { HubExport } from "@/lib/data";
 
@@ -424,37 +425,125 @@ function Projects({ data }: { data: HubExport }) {
   return (
     <section className="mt-8 grid gap-5 md:grid-cols-2">
       {data.projects.map((project, index) => (
-        <article
+        <ProjectCard
           key={project.id}
-          className={`rounded-3xl p-6 shadow-[0_14px_40px_rgba(12,42,57,.12)] ${
-            index % 2 === 0
-              ? "bg-gradient-to-br from-[#0a6c84] to-[#17475c] text-white"
-              : "bg-[var(--surface)]"
-          }`}
-        >
-          <div className="flex items-start justify-between">
-            <span
-              className={`rounded-full px-3 py-1 text-xs font-semibold ${index % 2 === 0 ? "bg-white/15" : "bg-[var(--accent-soft)] text-[var(--accent)]"}`}
-            >
-              {project.status || "Status not set"}
-            </span>
-            <BriefcaseBusiness size={22} aria-hidden="true" />
-          </div>
-          <h2 className="heading mt-5 text-2xl font-bold">{project.name}</h2>
-          <p
-            className={`mt-3 leading-7 ${index % 2 === 0 ? "text-white/70" : "text-[var(--muted)]"}`}
-          >
-            {project.description || "Description not set"}
-          </p>
-          <div
-            className={`mt-6 grid grid-cols-2 gap-3 text-sm ${index % 2 === 0 ? "text-white/75" : "text-[var(--muted)]"}`}
-          >
-            <p>Start: {project.start || "Not set"}</p>
-            <p>End: {project.end || "Not set"}</p>
-          </div>
-        </article>
+          project={project}
+          deliverables={data.deliverables.filter(
+            (deliverable) => deliverable.project === project.id,
+          )}
+          index={index}
+        />
       ))}
     </section>
+  );
+}
+
+function ProjectCard({
+  project,
+  deliverables,
+  index,
+}: {
+  project: HubExport["projects"][number];
+  deliverables: HubExport["deliverables"];
+  index: number;
+}) {
+  const start = project.start ? new Date(`${project.start}T12:00:00`) : null;
+  const end = project.end ? new Date(`${project.end}T12:00:00`) : null;
+  const now = new Date();
+  const range =
+    start && end ? Math.max(end.getTime() - start.getTime(), 1) : null;
+  const elapsed =
+    start && end && range
+      ? Math.max(
+          0,
+          Math.min(100, ((now.getTime() - start.getTime()) / range) * 100),
+        )
+      : 0;
+
+  return (
+    <article
+      className={`rounded-3xl p-6 shadow-[0_14px_40px_rgba(12,42,57,.12)] ${
+        index % 2 === 0
+          ? "bg-gradient-to-br from-[#0a6c84] to-[#17475c] text-white"
+          : "bg-[var(--surface)]"
+      }`}
+    >
+      <div className="flex items-start justify-between">
+        <span
+          className={`rounded-full px-3 py-1 text-xs font-semibold ${index % 2 === 0 ? "bg-white/15" : "bg-[var(--accent-soft)] text-[var(--accent)]"}`}
+        >
+          {project.status || "Status not set"}
+        </span>
+        <BriefcaseBusiness size={22} aria-hidden="true" />
+      </div>
+      <h2 className="heading mt-5 text-2xl font-bold">{project.name}</h2>
+      <p
+        className={`mt-3 leading-7 ${index % 2 === 0 ? "text-white/70" : "text-[var(--muted)]"}`}
+      >
+        {project.description || "Description not set"}
+      </p>
+      <div
+        className={`mt-6 grid grid-cols-2 gap-3 text-sm ${index % 2 === 0 ? "text-white/75" : "text-[var(--muted)]"}`}
+      >
+        <p>Start: {project.start || "Not set"}</p>
+        <p>End: {project.end || "Not set"}</p>
+      </div>
+      {project.lead ? (
+        <p
+          className={`mt-3 text-sm font-semibold ${index % 2 === 0 ? "text-white/75" : "text-[var(--muted)]"}`}
+        >
+          Project lead: {project.lead}
+        </p>
+      ) : null}
+      <div className="mt-6">
+        <div className="flex items-center justify-between text-xs">
+          <span>Project timeline</span>
+          <span>{deliverables.length} deliverables</span>
+        </div>
+        <div
+          className={`relative mt-3 h-3 rounded-full ${index % 2 === 0 ? "bg-white/20" : "bg-[var(--sunk)]"}`}
+        >
+          {range ? (
+            <div
+              className="absolute inset-y-0 left-0 rounded-full bg-[#f7bd3b]"
+              style={{ width: `${elapsed}%` }}
+            />
+          ) : null}
+          {deliverables.map((deliverable) => {
+            if (!deliverable.due || !start || !end) return null;
+            const due = new Date(`${deliverable.due}T12:00:00`);
+            const position = range
+              ? Math.max(
+                  2,
+                  Math.min(
+                    98,
+                    ((due.getTime() - start.getTime()) / range) * 100,
+                  ),
+                )
+              : 50;
+            return (
+              <span
+                key={deliverable.id}
+                title={`${deliverable.title} · ${deliverable.due}`}
+                className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#6a4ce2]"
+                style={{ left: `${position}%` }}
+              />
+            );
+          })}
+          {range ? (
+            <span
+              title="Today"
+              className="absolute top-1/2 h-5 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#f7bd3b]"
+              style={{ left: `${elapsed}%` }}
+            />
+          ) : null}
+        </div>
+        <div className="mt-2 flex justify-between text-[10px] opacity-70">
+          <span>{project.start || "Start"}</span>
+          <span>{project.end || "End"}</span>
+        </div>
+      </div>
+    </article>
   );
 }
 
@@ -506,68 +595,312 @@ function Deliverables({
 }
 
 function Actions({ data }: { data: HubExport }) {
-  const projectById = new Map(
-    data.projects.map((project) => [project.id, project]),
-  );
+  const [evidence, setEvidence] = useState<
+    Record<string, { key: string; name: string }>
+  >({});
+  const uploadEvidence = async (taskId: string, file: File) => {
+    const response = await fetch("/api/files/upload", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        fileName: file.name,
+        contentType: file.type || "application/octet-stream",
+      }),
+    });
+    if (!response.ok) throw new Error("upload_url_failed");
+    const result = (await response.json()) as { url: string; key: string };
+    await fetch(result.url, {
+      method: "PUT",
+      headers: { "Content-Type": file.type || "application/octet-stream" },
+      body: file,
+    });
+    setEvidence((current) => ({
+      ...current,
+      [taskId]: { key: result.key, name: file.name },
+    }));
+  };
+  const columns: Array<{
+    key: string;
+    label: string;
+    color: string;
+    statuses: string[];
+  }> = [
+    {
+      key: "open",
+      label: "Ready",
+      color: "#0a6c84",
+      statuses: ["open", "assigned"],
+    },
+    { key: "doing", label: "Doing", color: "#257de0", statuses: ["doing"] },
+    {
+      key: "blocked",
+      label: "Blocked",
+      color: "#dc3c3d",
+      statuses: ["blocked"],
+    },
+    {
+      key: "submitted",
+      label: "For approval",
+      color: "#6a4ce2",
+      statuses: ["submitted"],
+    },
+    { key: "done", label: "Approved", color: "#1f7a3c", statuses: ["done"] },
+  ];
+
   return (
-    <section className="mt-8 grid gap-4">
+    <section className="mt-8">
       {data.tasks.length ? (
-        data.tasks.map((task) => (
-          <article
-            key={task.id}
-            className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-5"
-          >
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">
-                  {task.status.replace("_", " ")}
-                </p>
-                <h2 className="heading mt-2 text-xl font-bold">{task.title}</h2>
-                <p className="mt-2 text-sm text-[var(--muted)]">
-                  {projectById.get(task.project)?.name || "Stand-alone"} ·{" "}
-                  {task.owner || "Unassigned"} · Due {task.due || "Not set"}
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {["open", "assigned"].includes(task.status) ? (
-                  <form action={claimTaskAction}>
-                    <input type="hidden" name="taskId" value={task.id} />
-                    <button
-                      type="submit"
-                      className="cursor-pointer rounded-xl border border-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--accent)]"
+        <div className="grid gap-4 xl:grid-cols-5">
+          {columns.map((column) => {
+            const tasks = data.tasks.filter((task) =>
+              column.statuses.includes(task.status),
+            );
+            return (
+              <article
+                key={column.key}
+                className="min-h-64 rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-3"
+              >
+                <div className="flex items-center gap-2 px-2 py-2">
+                  <span
+                    className="h-3 w-3 rounded-full"
+                    style={{ background: column.color }}
+                  />
+                  <h2 className="text-sm font-bold">{column.label}</h2>
+                  <span className="ml-auto rounded-full bg-[var(--sunk)] px-2 py-1 text-xs">
+                    {tasks.length}
+                  </span>
+                </div>
+                <div className="space-y-3">
+                  {tasks.map((task) => (
+                    <details
+                      key={task.id}
+                      className="group rounded-2xl border border-[var(--line)] bg-[var(--background)] p-3"
                     >
-                      Claim
-                    </button>
-                  </form>
-                ) : null}
-                {task.status === "claimed" ? (
-                  <form action={submitTaskAction}>
-                    <input type="hidden" name="taskId" value={task.id} />
-                    <button
-                      type="submit"
-                      className="cursor-pointer rounded-xl bg-[var(--soon)] px-4 py-2 text-sm font-semibold text-white"
-                    >
-                      Mark for approval
-                    </button>
-                  </form>
-                ) : null}
-                {task.status === "submitted" ? (
-                  <form action={finishTaskAction}>
-                    <input type="hidden" name="taskId" value={task.id} />
-                    <button
-                      type="submit"
-                      className="cursor-pointer rounded-xl bg-[var(--ok)] px-4 py-2 text-sm font-semibold text-white"
-                    >
-                      Approve & finish
-                    </button>
-                  </form>
-                ) : null}
-              </div>
-            </div>
-          </article>
-        ))
+                      <summary className="cursor-pointer list-none">
+                        <p className="text-sm font-bold leading-5">
+                          {task.title}
+                        </p>
+                        <p className="mt-2 text-xs text-[var(--muted)]">
+                          {task.owner || "Unassigned"} · {task.due || "No date"}
+                        </p>
+                        <div className="mt-3 h-2 rounded-full bg-[var(--line)]">
+                          <div
+                            className="h-full rounded-full"
+                            style={{
+                              width: `${task.progress || 0}%`,
+                              background: column.color,
+                            }}
+                          />
+                        </div>
+                      </summary>
+                      <div className="mt-4 border-t border-[var(--line)] pt-4">
+                        {task.status === "open" ? (
+                          <form action={claimTaskAction} className="mb-3">
+                            <input
+                              type="hidden"
+                              name="taskId"
+                              value={task.id}
+                            />
+                            <button
+                              type="submit"
+                              className="w-full cursor-pointer rounded-xl border border-[var(--accent)] px-3 py-2 text-sm font-bold text-[var(--accent)]"
+                            >
+                              Claim task
+                            </button>
+                          </form>
+                        ) : null}
+                        {["assigned", "doing", "blocked"].includes(
+                          task.status,
+                        ) ? (
+                          <form
+                            action={updateTaskProgressAction}
+                            className="space-y-3"
+                          >
+                            <input
+                              type="hidden"
+                              name="taskId"
+                              value={task.id}
+                            />
+                            <input
+                              type="hidden"
+                              name="attachmentKey"
+                              value={
+                                evidence[task.id]?.key ||
+                                task.attachmentKey ||
+                                ""
+                              }
+                            />
+                            <input
+                              type="hidden"
+                              name="attachmentName"
+                              value={
+                                evidence[task.id]?.name ||
+                                task.attachmentName ||
+                                ""
+                              }
+                            />
+                            <label className="block text-xs font-bold">
+                              Status
+                              <select
+                                name="status"
+                                defaultValue={
+                                  task.status === "assigned"
+                                    ? "doing"
+                                    : task.status
+                                }
+                                className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2"
+                              >
+                                <option value="doing">Doing</option>
+                                <option value="blocked">
+                                  Blocked — needs help
+                                </option>
+                              </select>
+                            </label>
+                            <label className="block text-xs font-bold">
+                              Progress: {task.progress || 0}%
+                              <input
+                                name="progress"
+                                type="range"
+                                min="0"
+                                max="100"
+                                defaultValue={task.progress || 0}
+                                className="mt-2 w-full accent-[var(--accent)]"
+                              />
+                            </label>
+                            <label className="block text-xs font-bold">
+                              Update / blocker / evidence
+                              <textarea
+                                name="note"
+                                defaultValue={task.note || ""}
+                                rows={3}
+                                className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2"
+                              />
+                            </label>
+                            <button
+                              type="submit"
+                              className="w-full cursor-pointer rounded-xl bg-[var(--accent)] px-3 py-2 text-sm font-bold text-white"
+                            >
+                              Save update
+                            </button>
+                            <label className="block cursor-pointer rounded-xl border border-[var(--line)] px-3 py-2 text-center text-xs font-bold">
+                              Attach document or screenshot
+                              <input
+                                type="file"
+                                accept=".pdf,.docx,.xlsx,.pptx,.csv,.txt,.md,.png,.jpg,.jpeg,.webp,.mp3,.m4a,.wav,.webm"
+                                className="sr-only"
+                                onChange={(event) => {
+                                  const file = event.target.files?.[0];
+                                  if (file) {
+                                    void uploadEvidence(task.id, file).catch(
+                                      () => alert("Evidence upload failed."),
+                                    );
+                                  }
+                                }}
+                              />
+                            </label>
+                            {evidence[task.id]?.name ? (
+                              <p className="text-xs font-bold text-[var(--ok)]">
+                                Attached: {evidence[task.id].name}
+                              </p>
+                            ) : null}
+                          </form>
+                        ) : null}
+                        {["assigned", "doing", "blocked"].includes(
+                          task.status,
+                        ) ? (
+                          <form
+                            action={submitTaskAction}
+                            className="mt-3 space-y-3"
+                          >
+                            <input
+                              type="hidden"
+                              name="taskId"
+                              value={task.id}
+                            />
+                            <input type="hidden" name="progress" value="100" />
+                            <input
+                              type="hidden"
+                              name="attachmentKey"
+                              value={
+                                evidence[task.id]?.key ||
+                                task.attachmentKey ||
+                                ""
+                              }
+                            />
+                            <input
+                              type="hidden"
+                              name="attachmentName"
+                              value={
+                                evidence[task.id]?.name ||
+                                task.attachmentName ||
+                                ""
+                              }
+                            />
+                            <label className="block text-xs font-bold">
+                              Completion note
+                              <textarea
+                                name="note"
+                                required
+                                rows={2}
+                                className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2"
+                              />
+                            </label>
+                            <button
+                              type="submit"
+                              className="w-full cursor-pointer rounded-xl bg-[var(--soon)] px-3 py-2 text-sm font-bold text-white"
+                            >
+                              Submit for approval
+                            </button>
+                          </form>
+                        ) : null}
+                        {task.status === "submitted" ? (
+                          <form action={finishTaskAction} className="space-y-3">
+                            <input
+                              type="hidden"
+                              name="taskId"
+                              value={task.id}
+                            />
+                            <label className="block text-xs font-bold">
+                              Approval note
+                              <textarea
+                                name="note"
+                                rows={2}
+                                className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2"
+                              />
+                            </label>
+                            <button
+                              type="submit"
+                              className="w-full cursor-pointer rounded-xl bg-[var(--ok)] px-3 py-2 text-sm font-bold text-white"
+                            >
+                              Approve & finish
+                            </button>
+                          </form>
+                        ) : null}
+                        {task.note ? (
+                          <p className="mt-3 text-xs leading-5 text-[var(--muted)]">
+                            Latest: {task.note}
+                          </p>
+                        ) : null}
+                        {task.attachmentName ? (
+                          <p className="mt-2 text-xs font-bold text-[var(--accent)]">
+                            Evidence: {task.attachmentName}
+                          </p>
+                        ) : null}
+                      </div>
+                    </details>
+                  ))}
+                  {tasks.length === 0 ? (
+                    <div className="grid min-h-32 place-items-center rounded-2xl border border-dashed border-[var(--line)] text-xs text-[var(--muted)]">
+                      Drop or add a task here
+                    </div>
+                  ) : null}
+                </div>
+              </article>
+            );
+          })}
+        </div>
       ) : (
-        <EmptyState label="No actions yet. The next roundtable can create the first one." />
+        <EmptyState label="No tasks yet. Use Quick Add to create the first task." />
       )}
     </section>
   );

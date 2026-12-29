@@ -188,7 +188,11 @@ export async function addNote(input: {
 
 export async function updateTaskStatus(input: {
   taskId: string;
-  status: "claimed" | "submitted" | "done";
+  status: "assigned" | "doing" | "blocked" | "submitted" | "done";
+  progress?: number;
+  note?: string;
+  attachmentName?: string;
+  attachmentKey?: string;
   userName: string;
   userEmail: string;
   isAdmin: boolean;
@@ -226,10 +230,19 @@ export async function updateTaskStatus(input: {
     if (!canFinish) throw new Error("task_finish_not_allowed");
   }
 
-  if (input.status === "claimed") {
-    task.status = "claimed";
-    task.claimedByName = input.userName;
-    task.claimedByEmail = input.userEmail;
+  if (input.status === "assigned" || input.status === "doing") {
+    if (task.ownerEmail && task.ownerEmail !== input.userEmail) {
+      throw new Error("task_update_not_allowed");
+    }
+    task.status = input.status;
+    task.owner = task.owner || input.userName;
+    task.ownerEmail = task.ownerEmail || input.userEmail;
+  } else if (input.status === "blocked") {
+    if (task.ownerEmail && task.ownerEmail !== input.userEmail) {
+      throw new Error("task_update_not_allowed");
+    }
+    task.status = "blocked";
+    task.blockedReason = input.note || "Needs help";
   } else if (input.status === "submitted") {
     if (
       (task.ownerEmail && task.ownerEmail !== input.userEmail) ||
@@ -241,8 +254,24 @@ export async function updateTaskStatus(input: {
       throw new Error("task_submit_not_allowed");
     }
     task.status = "submitted";
+    task.submittedAt = new Date().toISOString();
   } else {
     task.status = "done";
+    task.approvedAt = new Date().toISOString();
+    task.approvedBy = input.userName;
+  }
+
+  if (typeof input.progress === "number") {
+    task.progress = Math.max(0, Math.min(100, input.progress));
+  }
+  if (input.note) {
+    task.note = input.note;
+  }
+  if (input.attachmentName) {
+    task.attachmentName = input.attachmentName;
+  }
+  if (input.attachmentKey) {
+    task.attachmentKey = input.attachmentKey;
   }
 
   await dynamo.send(
