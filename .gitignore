@@ -8,3 +8,4 @@ wdcr-hub-export.json
 .deploy-source.zip
 coverage/
 *.tsbuildinfo
+.vercel

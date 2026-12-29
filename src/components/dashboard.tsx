@@ -9,6 +9,7 @@ import {
   FileText,
   LayoutDashboard,
   Lightbulb,
+  LogOut,
   Moon,
   NotebookPen,
   Search,
@@ -155,7 +156,21 @@ export function Dashboard({
           </p>
           <p className="mt-2 truncate text-sm font-semibold">{userName}</p>
           <p className="mt-1 truncate text-xs text-white/55">{userEmail}</p>
+          <a
+            href="/signout"
+            className="mt-4 flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-sm font-semibold text-white transition hover:bg-white/20"
+          >
+            <LogOut size={16} aria-hidden="true" />
+            Sign out
+          </a>
         </div>
+        <a
+          href="/signout"
+          className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-white/10 px-3 py-3 text-sm font-semibold text-white/70 lg:hidden"
+        >
+          <LogOut size={16} aria-hidden="true" />
+          Sign out
+        </a>
       </aside>
 
       <section className="px-4 py-6 sm:px-6 lg:px-10 lg:py-9">
