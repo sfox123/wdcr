@@ -9,7 +9,7 @@ const views = new Set<View>([
   "overview",
   "projects",
   "deliverables",
-  "actions",
+  "board",
   "notes",
   "people",
 ]);
@@ -17,14 +17,14 @@ const views = new Set<View>([
 export default async function HomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string }>;
+  searchParams: Promise<{ view?: string; item?: string }>;
 }) {
   const session = await auth();
   if (!session?.user) redirect("/signin");
   const params = await searchParams;
-  const initialView = views.has(params.view as View)
-    ? (params.view as View)
-    : "overview";
+  // Links saved while the board was called Actions still work.
+  const view = params.view === "actions" ? "board" : params.view;
+  const initialView = views.has(view as View) ? (view as View) : "overview";
 
   return (
     <Dashboard
@@ -33,6 +33,7 @@ export default async function HomePage({
       userName={session.user.name ?? "WDCR member"}
       userEmail={session.user.email ?? "Email not set"}
       initialView={initialView}
+      initialItem={params.item}
       isAdmin={isAdminEmail(session.user.email)}
     />
   );

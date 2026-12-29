@@ -1,5 +1,6 @@
 import type { HubExport } from "./data";
 import { colomboDay, daysBetween, relativeDay } from "./dates";
+import { ownerOf, samePerson } from "./people";
 
 type Deliverable = HubExport["deliverables"][number];
 type Task = HubExport["tasks"][number];
@@ -10,7 +11,7 @@ export type DeliverableState =
 export type AttentionKind =
   "approval" | "blocked" | "overdue" | "risk" | "report" | "dates" | "quiet";
 
-export type Target = "projects" | "deliverables" | "actions";
+export type Target = "projects" | "board";
 
 export type AttentionItem = {
   id: string;
@@ -72,18 +73,22 @@ function attentionItems(data: HubExport, today: string): AttentionItem[] {
     const state = deliverableState(item, today);
     if (state === "done") continue;
     const project = projects.get(item.project);
-    const owner = item.owner || "Owner not set";
+    const owner = ownerOf(item.owner) || "Owner not set";
     const add = (kind: AttentionKind, detail: string) =>
       items.push({
         id: `deliverable-${item.id}`,
         kind,
         title: item.title,
         detail: `${owner} · ${detail}`,
-        target: "deliverables",
+        target: "board",
       });
 
     if (state === "review") {
       add("approval", "waiting for approval");
+      continue;
+    }
+    if (item.blockedReason) {
+      add("blocked", item.blockedReason);
       continue;
     }
     if (state === "late") {
@@ -125,8 +130,8 @@ function attentionItems(data: HubExport, today: string): AttentionItem[] {
         id: `task-${task.id}`,
         kind,
         title: task.title,
-        detail: `${task.owner || "Unassigned"} · ${detail}`,
-        target: "actions",
+        detail: `${ownerOf(task.owner) || "Unassigned"} · ${detail}`,
+        target: "board",
       });
     if (task.status === "submitted") add("approval", "waiting for approval");
     else if (task.status === "blocked")
@@ -173,16 +178,16 @@ function upcomingItems(data: HubExport, today: string): UpcomingItem[] {
       title: item.title,
       label: "Deliverable due",
       day: item.due,
-      target: "deliverables",
+      target: "board",
     });
   }
   for (const task of data.tasks.filter(isOpenTask)) {
     add({
       id: `task-${task.id}`,
       title: task.title,
-      label: "Action due",
+      label: "Task due",
       day: task.due,
-      target: "actions",
+      target: "board",
     });
   }
   for (const project of data.projects) {
@@ -213,7 +218,8 @@ function countBy<T extends string>(values: T[]): Map<T, number> {
 /** Roster order, never sorted by load: the hub does not rank people. */
 function workload(data: HubExport) {
   const roster = data.config.team.members;
-  const nameOf = (owner: string) => (roster.includes(owner) ? owner : "");
+  const nameOf = (owner: string) =>
+    roster.find((name) => samePerson(name, owner)) ?? "";
   const deliverables = countBy(
     data.deliverables
       .filter((item) => item.status !== "Done")
@@ -253,21 +259,21 @@ export function nextMoves(data: HubExport, userName: string) {
       .map((item) => ({
         id: `deliverable-${item.id}`,
         title: item.title,
-        owner: item.owner || "Not set",
+        owner: ownerOf(item.owner) || "Not set",
         due: item.due,
-        target: "deliverables" as const,
+        target: "board" as const,
       })),
     ...data.tasks
       .filter((task) => !["done", "submitted"].includes(task.status))
       .map((task) => ({
         id: `task-${task.id}`,
         title: task.title,
-        owner: task.owner || "Unassigned",
+        owner: ownerOf(task.owner) || "Unassigned",
         due: task.due,
-        target: "actions" as const,
+        target: "board" as const,
       })),
   ];
-  const mine = all.filter((item) => item.owner === userName);
+  const mine = all.filter((item) => samePerson(item.owner, userName));
   return { mine: mine.length > 0, items: mine.length ? mine : all };
 }
 

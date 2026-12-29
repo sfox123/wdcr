@@ -16,6 +16,7 @@ export type HubExport = {
     nextReport?: string;
     lead?: string;
     creator?: string;
+    creatorEmail?: string;
   }>;
   deliverables: Array<{
     id: string;
@@ -28,6 +29,9 @@ export type HubExport = {
     progress: number;
     notes: string;
     createdAt?: string;
+    ownerEmail?: string;
+    creatorEmail?: string;
+    blockedReason?: string;
   }>;
   updates: Array<{
     id: string;
@@ -38,6 +42,9 @@ export type HubExport = {
     note: string;
     progress: number;
     status: string;
+    task?: string;
+    createdAt?: string;
+    files?: Array<{ name: string; key?: string; url?: string }>;
   }>;
   meetings: Array<{
     id: string;
@@ -64,6 +71,7 @@ export type HubExport = {
     creatorEmail?: string;
     progress?: number;
     note?: string;
+    notes?: string;
     blockedReason?: string;
     attachmentName?: string;
     attachmentKey?: string;

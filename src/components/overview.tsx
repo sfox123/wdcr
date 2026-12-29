@@ -87,7 +87,7 @@ export function Overview({
   data: HubExport;
   today: string;
   userName: string;
-  onOpen: (view: Target | "notes") => void;
+  onOpen: (view: Target | "deliverables" | "notes", key?: string) => void;
 }) {
   const [showAll, setShowAll] = useState(false);
   const summary = summariseOverview(data, today);
@@ -96,6 +96,9 @@ export function Overview({
   const attention = showAll
     ? summary.attention
     : summary.attention.slice(0, ATTENTION_LIMIT);
+
+  const open = (item: { id: string; target: Target }) =>
+    item.target === "board" ? onOpen("board", item.id) : onOpen(item.target);
 
   const tiles = [
     {
@@ -123,11 +126,11 @@ export function Overview({
       },
     },
     {
-      label: "Open actions",
+      label: "Open tasks",
       value: summary.openActions,
       detail: `${data.tasks.length} in total`,
       icon: CheckCircle2,
-      open: () => onOpen("actions"),
+      open: () => onOpen("board"),
     },
     {
       label: "Reports due",
@@ -139,11 +142,11 @@ export function Overview({
   ];
 
   return (
-    <div className="mt-8 space-y-6">
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0c2a39] to-[#0a6c84] p-6 pb-14 text-white sm:p-8 sm:pb-16">
+    <div className="mt-6 space-y-6">
+      <section className="relative overflow-hidden rounded-3xl bg-[var(--field)] p-6 pb-14 text-white sm:p-8 sm:pb-16">
         <div className="relative z-10 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-4">
-            <div className="bob grid h-16 w-16 shrink-0 place-items-center rounded-3xl bg-[#f7bd3b] text-[#0c2a39]">
+            <div className="bob grid h-16 w-16 shrink-0 place-items-center rounded-3xl bg-[var(--pop)] text-[var(--on-pop)]">
               <ForecastIcon size={34} aria-hidden="true" />
             </div>
             <div>
@@ -159,10 +162,10 @@ export function Overview({
             </div>
           </div>
           <div className="flex items-center gap-4">
-            <div className="relative grid h-28 w-28 shrink-0 place-items-center overflow-hidden rounded-full border-4 border-white/25 bg-[#081a23]">
+            <div className="relative grid h-28 w-28 shrink-0 place-items-center overflow-hidden rounded-full border-4 border-white/25 bg-[#14142b]">
               {summary.averageProgress ? (
                 <div
-                  className="water text-[#0a6c84]"
+                  className="water text-[#5f63f0]"
                   style={{ height: `${summary.averageProgress}%` }}
                 />
               ) : null}
@@ -203,7 +206,7 @@ export function Overview({
                   <li key={item.id}>
                     <button
                       type="button"
-                      onClick={() => onOpen(item.target)}
+                      onClick={() => open(item)}
                       className="lift flex w-full cursor-pointer flex-col items-start gap-2 rounded-2xl bg-[var(--sunk)] p-4 text-left sm:flex-row sm:items-center sm:justify-between"
                     >
                       <span className="min-w-0">
@@ -289,7 +292,7 @@ export function Overview({
                 <li key={item.id}>
                   <button
                     type="button"
-                    onClick={() => onOpen(item.target)}
+                    onClick={() => open(item)}
                     className="lift flex w-full cursor-pointer items-center gap-4 rounded-2xl bg-[var(--sunk)] p-4 text-left"
                   >
                     <CalendarDays
@@ -371,7 +374,7 @@ export function Overview({
             rows={summary.workload.map((row) => ({
               label: row.name,
               value: row.deliverables + row.actions,
-              text: `${plural(row.deliverables, "deliverable")}, ${plural(row.actions, "action")}`,
+              text: `${plural(row.deliverables, "deliverable")}, ${plural(row.actions, "task")}`,
             }))}
           />
         </Card>
@@ -393,7 +396,7 @@ function NextMove({
   data: HubExport;
   today: string;
   userName: string;
-  onOpen: (view: Target) => void;
+  onOpen: (view: "board", key: string) => void;
 }) {
   const [pickedId, setPickedId] = useState<string | null>(null);
   const { mine, items } = nextMoves(data, userName);
@@ -406,7 +409,7 @@ function NextMove({
   };
 
   return (
-    <section className="flex flex-col self-start rounded-3xl bg-[#f7bd3b] p-6 text-[#0c2a39]">
+    <section className="flex flex-col self-start rounded-3xl bg-[var(--pop)] p-6 text-[var(--on-pop)]">
       <h2 className="heading text-xl font-bold">Can’t decide?</h2>
       <p className="mt-2 text-sm leading-6">
         {items.length === 0
@@ -425,10 +428,10 @@ function NextMove({
             </p>
             <button
               type="button"
-              onClick={() => onOpen(picked.target)}
+              onClick={() => onOpen("board", picked.id)}
               className="mt-3 flex cursor-pointer items-center gap-2 text-sm font-semibold underline underline-offset-4"
             >
-              Open {picked.target}
+              Open it
               <ArrowRight size={16} aria-hidden="true" />
             </button>
           </div>
@@ -438,7 +441,7 @@ function NextMove({
         <button
           type="button"
           onClick={pick}
-          className="lift flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#0c2a39] px-4 py-3 font-semibold text-white"
+          className="lift flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#14142b] px-4 py-3 font-semibold text-white"
         >
           <Dices size={20} aria-hidden="true" />
           {picked ? "Roll again" : "Roll the dice"}

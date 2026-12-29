@@ -11,7 +11,7 @@ export default function ErrorPage({ reset }: { reset: () => void }) {
         <button
           type="button"
           onClick={reset}
-          className="mt-6 rounded-xl bg-[var(--accent)] px-5 py-3 font-semibold text-white"
+          className="mt-6 rounded-xl bg-[var(--accent)] px-5 py-3 font-semibold text-[var(--on-accent)]"
         >
           Try again
         </button>

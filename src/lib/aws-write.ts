@@ -131,7 +131,7 @@ export async function addDeliverable(input: {
           owner: input.ownerName,
           ownerEmail: input.ownerEmail || "",
           due: input.dueOn || "",
-          status: "In progress",
+          status: "Not started",
           progress: 0,
           notes: input.notes,
           creatorName: input.creatorName,
@@ -181,103 +181,6 @@ export async function addNote(input: {
           attachmentName: input.attachmentName || "",
           createdAt: new Date().toISOString(),
         },
-      },
-    }),
-  );
-}
-
-export async function updateTaskStatus(input: {
-  taskId: string;
-  status: "assigned" | "doing" | "blocked" | "submitted" | "done";
-  progress?: number;
-  note?: string;
-  attachmentName?: string;
-  attachmentKey?: string;
-  userName: string;
-  userEmail: string;
-  isAdmin: boolean;
-}) {
-  const taskResult = await dynamo.send(
-    new GetCommand({
-      TableName: dynamoTable,
-      Key: { PK: "DATA", SK: `TASK#${input.taskId}` },
-    }),
-  );
-  const task = taskResult.Item?.data;
-  if (!task) throw new Error("task_not_found");
-
-  if (input.status === "done") {
-    let canFinish = input.isAdmin;
-    if (!canFinish && task.project) {
-      const projectResult = await dynamo.send(
-        new GetCommand({
-          TableName: dynamoTable,
-          Key: {
-            PK: "DATA",
-            SK: `PROJECT#${task.project}`,
-          },
-        }),
-      );
-      canFinish =
-        projectResult.Item?.data?.lead === input.userName ||
-        projectResult.Item?.data?.creatorEmail === input.userEmail;
-    } else if (!task.project) {
-      canFinish = canFinish || task.creatorEmail === input.userEmail;
-    }
-    if (!canFinish) throw new Error("task_finish_not_allowed");
-  }
-
-  if (input.status === "assigned" || input.status === "doing") {
-    if (task.ownerEmail && task.ownerEmail !== input.userEmail) {
-      throw new Error("task_update_not_allowed");
-    }
-    task.status = input.status;
-    task.owner = task.owner || input.userName;
-    task.ownerEmail = task.ownerEmail || input.userEmail;
-  } else if (input.status === "blocked") {
-    if (task.ownerEmail && task.ownerEmail !== input.userEmail) {
-      throw new Error("task_update_not_allowed");
-    }
-    task.status = "blocked";
-    task.blockedReason = input.note || "Needs help";
-  } else if (input.status === "submitted") {
-    if (
-      (task.ownerEmail && task.ownerEmail !== input.userEmail) ||
-      (task.owner &&
-        task.owner !== "Unassigned" &&
-        task.owner !== input.userName) ||
-      (task.claimedByName && task.claimedByName !== input.userName)
-    ) {
-      throw new Error("task_submit_not_allowed");
-    }
-    task.status = "submitted";
-    task.submittedAt = new Date().toISOString();
-  } else {
-    task.status = "done";
-    task.approvedAt = new Date().toISOString();
-    task.approvedBy = input.userName;
-  }
-
-  if (typeof input.progress === "number") {
-    task.progress = Math.max(0, Math.min(100, input.progress));
-  }
-  if (input.note) {
-    task.note = input.note;
-  }
-  if (input.attachmentName) {
-    task.attachmentName = input.attachmentName;
-  }
-  if (input.attachmentKey) {
-    task.attachmentKey = input.attachmentKey;
-  }
-
-  await dynamo.send(
-    new PutCommand({
-      TableName: dynamoTable,
-      Item: {
-        PK: "DATA",
-        SK: `TASK#${input.taskId}`,
-        data: task,
       },
     }),
   );

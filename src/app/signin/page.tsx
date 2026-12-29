@@ -13,7 +13,7 @@ export default async function SignInPage({
 
   return (
     <main className="min-h-screen grid place-items-center p-5">
-      <section className="w-full max-w-md rounded-[2rem] border border-[var(--line)] bg-[var(--surface)] p-8 shadow-[0_24px_80px_rgba(12,42,57,.18)]">
+      <section className="w-full max-w-md rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-8">
         <div className="mb-8 inline-flex items-center gap-3 rounded-full bg-[var(--accent-soft)] px-4 py-2 text-sm font-semibold text-[var(--accent)]">
           <Sparkles size={17} aria-hidden="true" />
           WDCR team space
@@ -43,7 +43,7 @@ export default async function SignInPage({
         >
           <button
             type="submit"
-            className="w-full rounded-2xl bg-[var(--rail)] px-5 py-4 font-semibold text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-[var(--rail-active)]"
+            className="w-full rounded-2xl bg-[var(--rail)] px-5 py-4 font-semibold text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-[var(--field)]"
           >
             Continue with Microsoft
           </button>

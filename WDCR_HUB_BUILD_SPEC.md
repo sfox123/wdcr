@@ -78,7 +78,7 @@ Found by reading the source and its stored data on 28 Dec 2026.
 
 ## 4. Agile workflow
 
-The group already runs a weekly roundtable, so build on a **weekly cycle with simple action lists**. This is a research team with donor deadlines, not a software squad: **no story points, no burndown charts, no velocity targets, and no ranking of people.**
+The group already runs a weekly roundtable, so build on a **weekly cycle with a visual board**. This is a research team with donor deadlines, not a software squad: **no story points, no burndown charts, no velocity targets, and no ranking of people.**
 
 ### 4.1 Structure
 
@@ -88,7 +88,7 @@ The group already runs a weekly roundtable, so build on a **weekly cycle with si
 
 | Step | What happens | Feature |
 |---|---|---|
-| **Plan** | Choose the actions for this week from the backlog | Move to "This week" from the action's menu; soft warning above 5 per person |
+| **Plan** | Choose the actions for this week from the backlog | Drag into "This week"; soft warning above 5 per person |
 | **Check in** | Before the roundtable, each person fills in three short boxes: moved, next, blocked | Check-in card, prefilled from their activity |
 | **Roundtable** | Walk one agenda, in order: blocked → overdue → awaiting approval → at risk → due in 14 days → decisions needed | Roundtable screen, projector-friendly, with quick edit |
 | **Close** | Unfinished actions move to next week and are counted as carried over | "Close week" button |
@@ -96,7 +96,7 @@ The group already runs a weekly roundtable, so build on a **weekly cycle with si
 
 ### 4.3 Rules
 
-- **No board** (removed 29 Dec 2026 at the team's request). Actions are a list grouped by status, with filters by project or person.
+- **Board columns:** Pending · Doing · Blocked · Submitted · Done, for tasks and deliverables together. Filter by person or project. Cards can be dragged by mouse, touch or keyboard, or moved from the card's panel. Blocked needs a reason, Submitted needs a note (and a file or link for a deliverable), and Done is reached only through approval. The "This week" cycle is added in phase 4.
 - **Work in progress limit:** 3 actions in progress per person. Warn, never block.
 - **Blocked is a flag with a reason,** separate from status. It goes to the top of the Overview.
 - **Health is separate from status:** On track, At risk, Off track. Overdue is calculated, never typed.
@@ -130,6 +130,7 @@ Starter checklists (editable by admins):
 | Sign-in | Supabase Auth with **Microsoft Entra ID**, single tenant | Staff use existing work accounts |
 | UI | Tailwind CSS 4, shadcn/ui, `lucide-react` | Accessible components owned by the repo |
 | Forms and validation | `react-hook-form`, `zod` | One schema for form, server and AI output |
+| Board | `@dnd-kit/core` | Keyboard support |
 | Charts | Plain SVG/CSS bars as today; Recharts only for flow measures | Current charts are simple |
 | AI | **AI SDK 7** (`ai`, `@ai-sdk/anthropic`), model from `AI_MODEL` env | Provider can change without a rewrite |
 | File text | `mammoth` (.docx), `unpdf` (.pdf), on the server | Replaces browser CDN scripts |
@@ -163,7 +164,7 @@ src/
     (auth)/login/  auth/callback/
     (hub)/layout.tsx              rail, quick add, search
       page.tsx                    Overview
-      my-work/  actions/  roundtable/
+      my-work/  board/  roundtable/
       projects/  projects/[id]/
       notes/  notes/[id]/  decisions/  people/  insights/  help/
       admin/                      people, checklists, archive
@@ -726,11 +727,11 @@ Translate database errors into plain sentences: `not_allowed`, `checklist_incomp
 
 ## 9. Screens
 
-Navigation: Overview · My work · Actions · Roundtable · Projects · Notes · People · Insights. Global search and **Quick add** (`Ctrl+K`) everywhere. Decisions sit under Notes. Admin and Help sit in the user menu.
+Navigation: Overview · My work · Board · Roundtable · Projects · Notes · People · Insights. Global search and **Quick add** (`Ctrl+K`) everywhere. Decisions sit under Notes. Admin and Help sit in the user menu.
 
 - **Overview.** "Needs attention" first, then KPI tiles, "Coming up", then charts. Attention order: awaiting *my* approval, blocked, overdue, at risk, report due, quiet. Every tile and chart segment opens the filtered list behind it.
 - **My work.** My actions this week, my deliverables, my check-in, items returned to me. Default page for members; admins land on Overview.
-- **Actions.** List grouped by status. Section 4.3.
+- **Board.** Section 4.3. A card opens a panel with content, updates, files, approval and history.
 - **Roundtable.** Full-screen agenda, one item at a time, previous/next keys, quick edit of owner, date and blocker, and "Add decision". Ends with "Close week".
 - **Project.** Summary and timeline, then tabs: Deliverables, Actions, Notes and decisions, Risks, Reports.
 - **Deliverable panel.** Checklist, updates, files, approval history. Large "Post update" button.
@@ -743,17 +744,18 @@ Filters and tabs live in the URL so views can be shared.
 
 ### Visual style
 
-Keep the current identity: dark teal rail, light working area. Fonts through `next/font`: Bricolage Grotesque (600, 700) for headings, Figtree (400, 500, 600) for text.
+Changed 29 Dec 2026 to set the hub apart from the team's other dashboards: ink header with navigation across the top, white working area, ultramarine fields, lime highlights and small corners. Fonts through `next/font`: Barlow Condensed (600, 700) for headings, Barlow (400 to 700) for text. The tokens live in `src/app/globals.css`; use them instead of fixed colours.
 
 | Token | Light | Dark |
 |---|---|---|
-| background / surface / sunk | `#eef3f5` / `#ffffff` / `#e3ebee` | `#0b161c` / `#132129` / `#1a2c35` |
-| text / muted / line | `#102531` / `#55707d` / `#d2dde2` | `#e6eff2` / `#92a9b3` / `#273a44` |
-| rail / rail active | `#0c2a39` / `#17475c` | `#081a23` / `#143848` |
-| accent / accent soft | `#0a6c84` / `#d9ecf1` | `#58bdd0` / `#143640` |
-| critical text / soft | `#b0321c` / `#fbe3dc` | `#f39078` / `#3b211b` |
-| soon text / soft | `#8a5a00` / `#f8ebc9` | `#e4b85a` / `#33290f` |
-| ok text / soft | `#1f7a3c` / `#dbf0e1` | `#74c796` / `#173022` |
+| background / surface / sunk | `#ffffff` / `#ffffff` / `#f0f0f7` | `#0f0f1c` / `#1a1a2c` / `#252539` |
+| text / muted / line | `#14142b` / `#5c5c78` / `#d5d5e3` | `#ececf6` / `#a9a9c4` / `#38384f` |
+| header / field | `#14142b` / `#3730d9` | `#08080f` / `#3730d9` |
+| accent / accent soft | `#3730d9` / `#e6e5fd` | `#aaa8ff` / `#2c2a60` |
+| highlight / text on it | `#d3f24b` / `#14142b` | `#d3f24b` / `#14142b` |
+| critical text / soft | `#b3261e` / `#fde5e2` | `#ff9d92` / `#45201f` |
+| soon text / soft | `#7d5200` / `#fbefc6` | `#ecc365` / `#3a300f` |
+| ok text / soft | `#1b7038` / `#dcf2e3` | `#7fd49b` / `#18361f` |
 
 State colours in charts: done `#0aac23`, in progress `#257de0`, at risk `#fbb315`, awaiting approval `#6a4ce2`, overdue `#dc3c3d`, not started `#9fb0b8`. Always pair colour with a text label. Meet WCAG 2.2 AA.
 
@@ -878,7 +880,7 @@ The import inserts deliverables, which triggers the default checklists. Keep the
 | **1. Foundation** | Repo, CI, design tokens, layout, migrations, Entra sign-in, roles, admin people page, import script | A team member signs in and sees the imported data; database tests 1–4 pass |
 | **2. Parity** | Projects, deliverables, updates, files, approvals, actions, notes by hand, people, overview, live updates | Section 2 is ticked off except AI; section 3 defects fixed except 13 and 14; database tests 5–7 pass |
 | **3. AI** | Extraction with review, report drafts, usage limits | Regression notes pass; everything works with AI off |
-| **4. Agile and reminders** | My work, checklists UI, cycles, check-ins, roundtable, risks, decisions, search, digests | The group runs one real roundtable from the hub |
+| **4. Agile and reminders** | My work, weekly cycle on the board, checklists UI, cycles, check-ins, roundtable, risks, decisions, search, digests | The group runs one real roundtable from the hub |
 | **5. Extras** | Insights, ask the hub, dictation, SharePoint picker, MCP server | Each is agreed with the group leader first |
 
 Release phase 2 to the group before starting phase 4. Real use should shape the agile features.

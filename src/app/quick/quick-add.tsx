@@ -25,14 +25,16 @@ export function QuickAdd({
   team,
   userName,
   today,
+  initialTab,
 }: {
   projects: Array<{ id: string; name: string }>;
   team: string[];
   userName: string;
   today: string;
+  initialTab: "note" | "task";
 }) {
   const [tab, setTab] = useState<"project" | "deliverable" | "task" | "note">(
-    "note",
+    initialTab,
   );
   const [body, setBody] = useState("");
   const [summary, setSummary] = useState("");
@@ -141,7 +143,7 @@ export function QuickAdd({
           ← Back to the Hub
         </a>
         <div className="mt-5 flex items-center gap-3">
-          <div className="grid h-12 w-12 place-items-center rounded-2xl bg-[var(--accent)] text-white">
+          <div className="grid h-12 w-12 place-items-center rounded-2xl bg-[var(--accent)] text-[var(--on-accent)]">
             <Plus size={22} aria-hidden="true" />
           </div>
           <div>
@@ -263,7 +265,7 @@ export function QuickAdd({
             </div>
             <button
               type="submit"
-              className="cursor-pointer rounded-xl bg-[var(--accent)] px-5 py-3 font-semibold text-white"
+              className="cursor-pointer rounded-xl bg-[var(--accent)] px-5 py-3 font-semibold text-[var(--on-accent)]"
             >
               Create project
             </button>
@@ -357,7 +359,7 @@ export function QuickAdd({
             </label>
             <button
               type="submit"
-              className="cursor-pointer rounded-xl bg-[var(--accent)] px-5 py-3 font-semibold text-white"
+              className="cursor-pointer rounded-xl bg-[var(--accent)] px-5 py-3 font-semibold text-[var(--on-accent)]"
             >
               Add deliverable
             </button>
@@ -418,7 +420,7 @@ export function QuickAdd({
             </div>
             <button
               type="submit"
-              className="cursor-pointer rounded-xl bg-[var(--accent)] px-5 py-3 font-semibold text-white"
+              className="cursor-pointer rounded-xl bg-[var(--accent)] px-5 py-3 font-semibold text-[var(--on-accent)]"
             >
               Add task
             </button>
@@ -569,7 +571,7 @@ export function QuickAdd({
             </p>
             <button
               type="submit"
-              className="cursor-pointer rounded-xl bg-[var(--accent)] px-5 py-3 font-semibold text-white"
+              className="cursor-pointer rounded-xl bg-[var(--accent)] px-5 py-3 font-semibold text-[var(--on-accent)]"
             >
               Save note
             </button>

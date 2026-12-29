@@ -57,7 +57,7 @@ export default async function AdminPage({
             </label>
             <button
               type="submit"
-              className="mt-5 cursor-pointer rounded-xl bg-[var(--accent)] px-5 py-3 font-semibold text-white"
+              className="mt-5 cursor-pointer rounded-xl bg-[var(--accent)] px-5 py-3 font-semibold text-[var(--on-accent)]"
             >
               Add member
             </button>

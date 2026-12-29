@@ -7,6 +7,7 @@ import { auth } from "@/auth";
 import { isAdminEmail, isAllowedEmail } from "@/lib/access";
 import { dynamo, dynamoTable } from "@/lib/aws";
 import { addDeliverable, addNote, addProject, addTask } from "@/lib/aws-write";
+import { samePerson } from "@/lib/people";
 
 async function requireMember() {
   const session = await auth();
@@ -113,11 +114,11 @@ export async function createTaskAction(formData: FormData) {
 
   await addTask({
     ...parsed.data,
-    ownerName: parsed.data.ownerName ?? "Unassigned",
+    ownerName: parsed.data.ownerName ?? "",
     creatorName: session.name,
     creatorEmail: session.email,
   });
-  redirect("/?view=actions");
+  redirect("/?view=board");
 }
 
 export async function createDeliverableAction(formData: FormData) {
@@ -142,7 +143,7 @@ export async function createDeliverableAction(formData: FormData) {
   if (!projectData) throw new Error("project_not_found");
 
   const isLead =
-    projectData.lead === session.name ||
+    samePerson(projectData.lead, session.name) ||
     projectData.creatorEmail === session.email;
   if (!isLead && !isAdminEmail(session.email)) {
     throw new Error("deliverable_lead_required");
@@ -154,7 +155,7 @@ export async function createDeliverableAction(formData: FormData) {
     creatorName: session.name,
     creatorEmail: session.email,
   });
-  redirect("/?view=deliverables");
+  redirect("/?view=board");
 }
 
 export async function createNoteAction(formData: FormData) {
