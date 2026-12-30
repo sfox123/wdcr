@@ -1,12 +1,7 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
-import {
-  DeleteCommand,
-  GetCommand,
-  PutCommand,
-  UpdateCommand,
-} from "@aws-sdk/lib-dynamodb";
+import { GetCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
 import { dynamo, dynamoTable } from "@/lib/aws";
 import type { Idea, Summary, TeamEvent } from "@/lib/data";
 import { displayName, personKey } from "@/lib/people";
@@ -15,15 +10,15 @@ import type { Actor } from "@/lib/work";
 
 const AI_RUNS_PER_DAY = 30;
 
-const key = (sk: string) => ({
-  TableName: dynamoTable,
-  Key: { PK: "DATA", SK: sk },
-});
-const isConditionFailure = (error: unknown) =>
-  error instanceof Error && error.name === "ConditionalCheckFailedException";
-
-async function get<T>(sk: string): Promise<T | undefined> {
-  return (await dynamo.send(new GetCommand(key(sk)))).Item?.data;
+async function get<T>(SK: string, PK = "DATA"): Promise<T | undefined> {
+  const result = await dynamo.send(
+    new GetCommand({
+      TableName: dynamoTable,
+      Key: { PK, SK },
+      ConsistentRead: true,
+    }),
+  );
+  return result.Item?.data ?? undefined;
 }
 
 const put = (sk: string, data: unknown) =>
@@ -33,6 +28,48 @@ const put = (sk: string, data: unknown) =>
       Item: { PK: "DATA", SK: sk, data },
     }),
   );
+
+/**
+ * Reads, edits and writes back one record, and starts again if someone else
+ * changed it in between, so people working together never undo each other.
+ * The hub's AWS user may read and put items but not update or delete them.
+ */
+async function change<T>(
+  SK: string,
+  edit: (before: T | undefined) => T | null,
+  PK = "DATA",
+): Promise<boolean> {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const before = await get<T>(SK, PK);
+    const next = edit(before);
+    if (!next) return false;
+    try {
+      await dynamo.send(
+        new PutCommand({
+          TableName: dynamoTable,
+          Item: { PK, SK, data: next },
+          ...(before
+            ? {
+                ConditionExpression: "#data = :before",
+                ExpressionAttributeNames: { "#data": "data" },
+                ExpressionAttributeValues: { ":before": before },
+              }
+            : { ConditionExpression: "attribute_not_exists(PK)" }),
+        }),
+      );
+      return true;
+    } catch (error) {
+      if (
+        !(error instanceof Error) ||
+        error.name !== "ConditionalCheckFailedException"
+      ) {
+        throw error;
+      }
+      await new Promise((done) => setTimeout(done, Math.random() * 80));
+    }
+  }
+  return false;
+}
 
 /** False if it no longer exists or this person may not change it. */
 async function managed<T extends { byEmail: string }>(
@@ -67,33 +104,13 @@ export async function removeItem(
 ) {
   const sk = `${kind}#${id}`;
   if (!(await managed(sk, actor))) return false;
-  await dynamo.send(new DeleteCommand(key(sk)));
+  // An emptied record is skipped when the hub loads its data.
+  await put(sk, null);
   return true;
 }
 
-/** Changes single fields, so people using the whiteboard together never undo each other. */
-async function updateIdea(
-  id: string,
-  UpdateExpression: string,
-  names: Record<string, string>,
-  values?: Record<string, unknown>,
-) {
-  try {
-    await dynamo.send(
-      new UpdateCommand({
-        ...key(`IDEA#${id}`),
-        UpdateExpression,
-        ConditionExpression: "attribute_exists(PK)",
-        ExpressionAttributeNames: { "#data": "data", ...names },
-        ...(values ? { ExpressionAttributeValues: values } : {}),
-      }),
-    );
-    return true;
-  } catch (error) {
-    if (isConditionFailure(error)) return false;
-    throw error;
-  }
-}
+const changeIdea = (id: string, edit: (idea: Idea) => Idea | null) =>
+  change<Idea>(`IDEA#${id}`, (idea) => (idea ? edit(idea) : null));
 
 export async function saveIdea({ id, ...input }: IdeaInput, actor: Actor) {
   if (!id) {
@@ -108,50 +125,35 @@ export async function saveIdea({ id, ...input }: IdeaInput, actor: Actor) {
     await put(`IDEA#${idea.id}`, idea);
     return true;
   }
-  if (!(await managed(`IDEA#${id}`, actor))) return false;
-  return updateIdea(
-    id,
-    "SET #data.#text = :text, #data.#color = :color",
-    { "#text": "text", "#color": "color" },
-    { ":text": input.text, ":color": input.color },
+  return changeIdea(id, (idea) =>
+    canManage(idea, actor)
+      ? { ...idea, text: input.text, color: input.color }
+      : null,
   );
 }
 
 export const moveIdea = (id: string, x: number, y: number) =>
-  updateIdea(
-    id,
-    "SET #data.#x = :x, #data.#y = :y",
-    { "#x": "x", "#y": "y" },
-    { ":x": x, ":y": y },
-  );
+  changeIdea(id, (idea) => ({ ...idea, x, y }));
 
 export const likeIdea = (id: string, liked: boolean, actor: Actor) =>
-  updateIdea(
-    id,
-    liked ? "SET #data.#likes.#person = :yes" : "REMOVE #data.#likes.#person",
-    { "#likes": "likes", "#person": personKey(actor.name) },
-    liked ? { ":yes": true } : undefined,
-  );
+  changeIdea(id, (idea) => {
+    const { [personKey(actor.name)]: _, ...others } = idea.likes;
+    return {
+      ...idea,
+      likes: liked ? { ...others, [personKey(actor.name)]: true } : others,
+    };
+  });
 
 export const saveSummary = (summary: Summary) =>
   put(`SUMMARY#${summary.id}`, summary);
 
 /** Counts one AI run. False once this person has used today's share. */
-export async function countAiRun(email: string, day: string) {
-  try {
-    await dynamo.send(
-      new UpdateCommand({
-        TableName: dynamoTable,
-        Key: { PK: "AI_RUNS", SK: `${day}#${email.toLowerCase()}` },
-        UpdateExpression: "ADD #runs :one",
-        ConditionExpression: "attribute_not_exists(#runs) OR #runs < :limit",
-        ExpressionAttributeNames: { "#runs": "runs" },
-        ExpressionAttributeValues: { ":one": 1, ":limit": AI_RUNS_PER_DAY },
-      }),
-    );
-    return true;
-  } catch (error) {
-    if (isConditionFailure(error)) return false;
-    throw error;
-  }
-}
+export const countAiRun = (email: string, day: string) =>
+  change<{ runs: number }>(
+    `${day}#${email.toLowerCase()}`,
+    (count) => {
+      const runs = count?.runs ?? 0;
+      return runs < AI_RUNS_PER_DAY ? { runs: runs + 1 } : null;
+    },
+    "AI_RUNS",
+  );

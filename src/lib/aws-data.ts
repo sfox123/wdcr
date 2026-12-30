@@ -17,7 +17,8 @@ async function queryPrefix(prefix: string) {
     }),
   );
 
-  return (response.Items ?? []).map((item) => item.data);
+  // Deleted events and ideas stay as empty records.
+  return (response.Items ?? []).map((item) => item.data).filter(Boolean);
 }
 
 export async function loadAwsHubData(): Promise<HubExport> {
