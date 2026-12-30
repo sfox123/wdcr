@@ -11,14 +11,18 @@ export function displayName(name: string): string {
   return first.length ? `${first.join(" ")} ${last}`.trim() : plain;
 }
 
+/** People whose team list name leaves out the surname in their address. */
+const surnames: Record<string, string> = { "surya kiran": "guniganti" };
+
+/** The name in lower case, with a surname the team list leaves out. */
+export function fullName(name: string): string {
+  const plain = displayName(name).toLowerCase();
+  return surnames[plain] ? `${plain} ${surnames[plain]}` : plain;
+}
+
 /** The same for every way of writing one person's name. */
 export function personKey(name = ""): string {
-  return displayName(name)
-    .toLowerCase()
-    .split(" ")
-    .filter(Boolean)
-    .sort()
-    .join(" ");
+  return fullName(name).split(" ").filter(Boolean).sort().join(" ");
 }
 
 export function samePerson(a?: string, b?: string): boolean {

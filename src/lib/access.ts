@@ -1,4 +1,4 @@
-import { displayName } from "./people";
+import { fullName } from "./people";
 
 export function allowedEmails() {
   return new Set(
@@ -32,7 +32,7 @@ export function isAdminEmail(email?: string | null) {
  * Returns undefined unless exactly one address fits.
  */
 export function memberEmail(name: string): string | undefined {
-  const parts = displayName(name).toLowerCase().split(" ").filter(Boolean);
+  const parts = fullName(name).split(" ").filter(Boolean);
   const fits = [...allowedEmails()].filter((email) => {
     const local = email.split("@")[0];
     return parts.some((first, i) =>
