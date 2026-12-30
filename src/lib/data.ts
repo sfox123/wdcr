@@ -1,6 +1,45 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+/** A conference, workshop or similar. Both dates are always set. */
+export type TeamEvent = {
+  id: string;
+  title: string;
+  kind: string;
+  start: string;
+  end: string;
+  place: string;
+  link: string;
+  project: string;
+  people: string[];
+  notes: string;
+  by: string;
+  byEmail: string;
+};
+
+/** A note on the whiteboard. Position is in whiteboard pixels. */
+export type Idea = {
+  id: string;
+  text: string;
+  color: string;
+  x: number;
+  y: number;
+  /** Keys are people who like it, written as in `personKey`. */
+  likes: Record<string, boolean>;
+  by: string;
+  byEmail: string;
+  createdAt: string;
+};
+
+/** The latest AI draft for a project or person. */
+export type Summary = {
+  /** "project-<id>" or "person-<personKey>" */
+  id: string;
+  text: string;
+  createdAt: string;
+  by: string;
+};
+
 export type HubExport = {
   exportedOn: string;
   config: { team: { members: string[] } };
@@ -81,6 +120,9 @@ export type HubExport = {
   }>;
   approvals: unknown[];
   avatars?: Array<{ person: string; seed: number }>;
+  events?: TeamEvent[];
+  ideas?: Idea[];
+  summaries?: Summary[];
 };
 
 export function loadHubData(): HubExport {

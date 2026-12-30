@@ -8,12 +8,12 @@ import { QuickAdd } from "./quick-add";
 export default async function QuickPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; title?: string }>;
 }) {
   const session = await auth();
   if (!session?.user || !isAllowedEmail(session.user.email))
     redirect("/signin");
-  const { tab } = await searchParams;
+  const { tab, title } = await searchParams;
   const data = await loadAwsHubData();
 
   return (
@@ -22,6 +22,7 @@ export default async function QuickPage({
       team={data.config.team.members}
       userName={session.user?.name ?? "WDCR member"}
       today={colomboDay()}
+      initialTitle={title?.slice(0, 180)}
       initialTab={tab === "task" ? "task" : "note"}
     />
   );

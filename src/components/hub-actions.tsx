@@ -2,6 +2,15 @@
 
 import { createContext, useContext } from "react";
 import { saveAvatarAction } from "@/app/profile-actions";
+import {
+  likeIdeaAction,
+  moveIdeaAction,
+  removeEventAction,
+  removeIdeaAction,
+  saveEventAction,
+  saveIdeaAction,
+  summariseAction,
+} from "@/app/team-actions";
 import { saveWorkAction } from "@/app/work-actions";
 import type { WorkFile } from "@/lib/work";
 
@@ -29,6 +38,13 @@ const live = {
   home: "/",
   saveWork: saveWorkAction,
   saveAvatar: saveAvatarAction,
+  saveEvent: saveEventAction,
+  removeEvent: removeEventAction,
+  saveIdea: saveIdeaAction,
+  removeIdea: removeIdeaAction,
+  moveIdea: moveIdeaAction,
+  likeIdea: likeIdeaAction,
+  summarise: summariseAction,
   upload,
 };
 export type HubActions = typeof live;

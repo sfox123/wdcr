@@ -1,5 +1,6 @@
 import type { HubExport } from "./data";
 import { addDays } from "./dates";
+import { personKey } from "./people";
 
 type Status = HubExport["tasks"][number]["status"];
 
@@ -409,5 +410,127 @@ export function sampleHub(today: string, you: string): HubExport {
     meetings,
     tasks,
     approvals: [],
+    events: (
+      [
+        [
+          12,
+          14,
+          "Regional Water Forum",
+          "Conference",
+          "Colombo",
+          "flood",
+          [you, maya],
+          "Our talk on flood alerts is on the second day.",
+        ],
+        [
+          25,
+          25,
+          "Farm adviser workshop",
+          "Workshop",
+          "Kandy",
+          "drought",
+          [arun, leena],
+          "Test the new bulletin layout with ten advisers.",
+        ],
+        [
+          -1,
+          1,
+          "Open data training",
+          "Training",
+          "Online",
+          "school",
+          [nadia],
+          "Three short sessions, one each morning.",
+        ],
+        [
+          44,
+          46,
+          "Remote Sensing Days",
+          "Conference",
+          "Nairobi",
+          "wetland",
+          [tomas, kofi],
+          "",
+        ],
+      ] as Array<
+        [number, number, string, string, string, string, string[], string]
+      >
+    ).map(
+      ([start, end, title, kind, place, project, people, notes], index) => ({
+        id: `e${index + 1}`,
+        title,
+        kind,
+        start: at(start),
+        end: at(end),
+        place,
+        link: "",
+        project,
+        people,
+        notes,
+        by: maya,
+        byEmail: "",
+      }),
+    ),
+    ideas: (
+      [
+        [
+          "Send flood alerts by voice message for people who cannot read them",
+          "yellow",
+          32,
+          40,
+          maya,
+          4,
+        ],
+        ["Ask schools to host rain gauges", "yellow", 262, 64, leena, 2],
+        ["One shared legend for all our maps", "blue", 560, 40, you, 3],
+        ["Short video for each finished project", "pink", 800, 88, nadia, 1],
+        [
+          "Compare our drought index with farmer diaries",
+          "green",
+          48,
+          270,
+          arun,
+          5,
+        ],
+        [
+          "Monthly lunch talk: one person, one map",
+          "purple",
+          540,
+          280,
+          kofi,
+          2,
+        ],
+        ["Reuse the flood dashboard for wetlands", "blue", 780, 310, tomas, 0],
+      ] as Array<[string, string, number, number, string, number]>
+    ).map(([text, color, x, y, by, likes], index) => ({
+      id: `i${index + 1}`,
+      text,
+      color,
+      x,
+      y,
+      likes: Object.fromEntries(
+        [maya, arun, nadia, tomas, leena, kofi]
+          .filter((name) => name !== by)
+          .slice(0, likes)
+          .map((name) => [personKey(name), true]),
+      ),
+      by,
+      byEmail: "",
+      createdAt: `${at(-30 + index * 4)}T05:00:00Z`,
+    })),
+    summaries: [
+      {
+        id: "project-flood",
+        text: "Progress: The basin dataset and first flood model are done. The alert dashboard is at 65% and has new warning colours.\n\nNeeds attention: The mid-term report is waiting for approval. Translation of the alert messages is blocked until the translator confirms dates. The map loading fix is overdue.\n\nNext: Approve the report, test alerts with two past floods, and agree warning levels with partners.",
+      },
+      {
+        id: `person-${personKey(nadia)}`,
+        text: "Progress: The first lesson is recorded and waiting for approval. The course outline is done.\n\nNeeds attention: Translating the alert messages is blocked until the translator confirms dates.\n\nNext: The community alert guide has not started and is due in about six weeks.",
+      },
+    ].map((item) => ({
+      ...item,
+      createdAt: `${at(-1)}T05:00:00Z`,
+      by: you,
+    })),
   };
 }

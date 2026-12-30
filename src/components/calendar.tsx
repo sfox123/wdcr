@@ -1,8 +1,9 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useState } from "react";
 import { Avatar } from "@/components/avatar";
+import { EventDialog } from "@/components/event-dialog";
 import {
   type CalendarEvent,
   calendarEvents,
@@ -18,7 +19,7 @@ import {
   relativeDay,
   weekDays,
 } from "@/lib/dates";
-import type { WorkItem } from "@/lib/work";
+import type { Actor, WorkItem } from "@/lib/work";
 
 type Mode = "day" | "week" | "month";
 const modes: Array<{ id: Mode; label: string }> = [
@@ -37,17 +38,24 @@ export function Calendar({
   items,
   today,
   query,
+  actor,
   onOpen,
 }: {
   data: HubExport;
   items: WorkItem[];
   today: string;
   query: string;
-  onOpen: (view: CalendarEvent["target"], key?: string) => void;
+  actor: Actor;
+  onOpen: (
+    view: Exclude<CalendarEvent["target"], "event">,
+    key?: string,
+  ) => void;
 }) {
   const [mode, setMode] = useState<Mode>("month");
   const [day, setDay] = useState(today);
   const [hidden, setHidden] = useState<EventType[]>([]);
+  /** An event id, or "new". */
+  const [editing, setEditing] = useState<string | null>(null);
 
   const events = calendarEvents(data, items).filter(
     (event) =>
@@ -59,7 +67,10 @@ export function Calendar({
   const on = (date: string) => events.filter((event) => event.day === date);
   const next = events.find((event) => event.day >= today && !event.done);
   const open = (event: CalendarEvent) =>
-    onOpen(event.target, event.target === "board" ? event.id : undefined);
+    event.target === "event"
+      ? setEditing(event.id)
+      : onOpen(event.target, event.target === "board" ? event.id : undefined);
+  const editingEvent = data.events?.find((event) => event.id === editing);
   const step = (by: number) =>
     setDay(
       mode === "month"
@@ -180,6 +191,14 @@ export function Calendar({
             className="cursor-pointer rounded-full bg-[var(--sunk)] px-4 py-2 text-sm font-semibold"
           >
             Today
+          </button>
+          <button
+            type="button"
+            onClick={() => setEditing("new")}
+            className="flex cursor-pointer items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--on-accent)]"
+          >
+            <Plus size={16} aria-hidden="true" />
+            Add event
           </button>
           <div className="flex rounded-full bg-[var(--sunk)] p-1 sm:ml-auto">
             {modes.map((option) => (
@@ -327,6 +346,15 @@ export function Calendar({
           </div>
         )}
       </section>
+      {editing === "new" || editingEvent ? (
+        <EventDialog
+          event={editingEvent}
+          day={day}
+          data={data}
+          actor={actor}
+          onClose={() => setEditing(null)}
+        />
+      ) : null}
     </div>
   );
 }

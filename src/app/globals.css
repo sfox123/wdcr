@@ -17,6 +17,7 @@
   --accent-soft: #d9f1ed;
   --pop: #ffd45e;
   --on-pop: #14282a;
+  --pop-soft: #ffe69a;
   --tint-pink: #f9d5f0;
   --tint-peach: #f9e0c5;
   --tint-coral: #fdd3cc;
@@ -44,6 +45,7 @@
   --accent: #6fd3ca;
   --on-accent: #08201f;
   --accent-soft: #1b423f;
+  --pop-soft: #5a4712;
   --tint-pink: #4b2c46;
   --tint-peach: #4d3822;
   --tint-coral: #532c27;
@@ -163,6 +165,11 @@ input {
 .water-slow::before {
   animation-duration: 7s;
   animation-direction: reverse;
+}
+
+.dots {
+  background-image: radial-gradient(var(--line) 1.5px, transparent 1.5px);
+  background-size: 24px 24px;
 }
 
 .bob {

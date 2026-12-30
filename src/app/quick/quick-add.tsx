@@ -26,12 +26,14 @@ export function QuickAdd({
   userName,
   today,
   initialTab,
+  initialTitle,
 }: {
   projects: Array<{ id: string; name: string }>;
   team: string[];
   userName: string;
   today: string;
   initialTab: "note" | "task";
+  initialTitle?: string;
 }) {
   const [tab, setTab] = useState<"project" | "deliverable" | "task" | "note">(
     initialTab,
@@ -379,6 +381,7 @@ export function QuickAdd({
               <input
                 name="title"
                 required
+                defaultValue={initialTitle}
                 className="mt-2 w-full rounded-xl border border-[var(--line)] bg-[var(--background)] px-4 py-3"
               />
             </label>

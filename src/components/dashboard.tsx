@@ -12,16 +12,20 @@ import {
   Search,
   Sparkles,
   SquareKanban,
+  StickyNote,
   Users,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
+import { AiSummary } from "@/components/ai-summary";
 import { Avatar, AvatarProvider } from "@/components/avatar";
 import { Board } from "@/components/board";
 import { Calendar } from "@/components/calendar";
+import { Dialog } from "@/components/dialog";
 import { useHubActions } from "@/components/hub-actions";
 import { Logo } from "@/components/logo";
 import { Overview } from "@/components/overview";
 import { ProfileDialog } from "@/components/profile-dialog";
+import { Whiteboard } from "@/components/whiteboard";
 import { WorkPanel } from "@/components/work-panel";
 import type { HubExport } from "@/lib/data";
 import { daysBetween } from "@/lib/dates";
@@ -41,12 +45,14 @@ export type View =
   | "projects"
   | "deliverables"
   | "notes"
-  | "people";
+  | "people"
+  | "whiteboard";
 
 const nav: Array<{ id: View; label: string; icon: LucideIcon }> = [
   { id: "overview", label: "Overview", icon: House },
   { id: "board", label: "Board", icon: SquareKanban },
   { id: "calendar", label: "Calendar", icon: CalendarDays },
+  { id: "whiteboard", label: "Whiteboard", icon: StickyNote },
   { id: "projects", label: "Projects", icon: BriefcaseBusiness },
   { id: "deliverables", label: "Deliverables", icon: Package },
   { id: "notes", label: "Notes", icon: NotebookPen },
@@ -61,6 +67,7 @@ export function Dashboard({
   initialView = "overview",
   initialItem,
   isAdmin = false,
+  aiReady = false,
 }: {
   data: HubExport;
   today: string;
@@ -69,6 +76,7 @@ export function Dashboard({
   initialView?: View;
   initialItem?: string;
   isAdmin?: boolean;
+  aiReady?: boolean;
 }) {
   const { home, sample } = useHubActions();
   const [view, setView] = useState<View>(initialView);
@@ -236,12 +244,18 @@ export function Dashboard({
               items={items}
               today={today}
               query={query}
+              actor={actor}
               onOpen={(next, key) =>
                 next === "board" ? show("calendar", key) : show(next)
               }
             />
           ) : null}
-          {view === "projects" ? <Projects data={data} today={today} /> : null}
+          {view === "whiteboard" ? (
+            <Whiteboard ideas={data.ideas ?? []} actor={actor} />
+          ) : null}
+          {view === "projects" ? (
+            <Projects data={data} today={today} aiReady={aiReady} />
+          ) : null}
           {view === "deliverables" ? (
             <Deliverables
               items={items.filter(
@@ -255,7 +269,15 @@ export function Dashboard({
             />
           ) : null}
           {view === "notes" ? <Notes data={data} /> : null}
-          {view === "people" ? <People data={data} items={items} /> : null}
+          {view === "people" ? (
+            <People
+              data={data}
+              items={items}
+              today={today}
+              aiReady={aiReady}
+              onOpen={(key) => show("people", key)}
+            />
+          ) : null}
           <footer className="mt-12 text-sm text-[var(--muted)]">
             Developed by Giriraj Amarnath, IWMI
           </footer>
@@ -285,10 +307,18 @@ export function Dashboard({
   );
 }
 
-function Projects({ data, today }: { data: HubExport; today: string }) {
+function Projects({
+  data,
+  today,
+  aiReady,
+}: {
+  data: HubExport;
+  today: string;
+  aiReady: boolean;
+}) {
   if (!data.projects.length) return <EmptyState label="No projects yet." />;
   return (
-    <section className="mt-6 grid gap-4 md:grid-cols-2">
+    <section className="mt-6 grid items-start gap-4 md:grid-cols-2">
       {data.projects.map((project) => (
         <ProjectCard
           key={project.id}
@@ -297,6 +327,14 @@ function Projects({ data, today }: { data: HubExport; today: string }) {
           deliverables={data.deliverables.filter(
             (deliverable) => deliverable.project === project.id,
           )}
+          summary={
+            <AiSummary
+              data={data}
+              kind="project"
+              subject={project.id}
+              ready={aiReady}
+            />
+          }
         />
       ))}
     </section>
@@ -307,10 +345,12 @@ function ProjectCard({
   project,
   deliverables,
   today,
+  summary,
 }: {
   project: HubExport["projects"][number];
   deliverables: HubExport["deliverables"];
   today: string;
+  summary: ReactNode;
 }) {
   const { start, end } = project;
   // Leaves room after the end marker for work due later than the project ends.
@@ -387,6 +427,7 @@ function ProjectCard({
           </p>
         ) : null}
       </div>
+      {summary}
     </article>
   );
 }
@@ -472,30 +513,111 @@ function Notes({ data }: { data: HubExport }) {
   );
 }
 
-function People({ data, items }: { data: HubExport; items: WorkItem[] }) {
+function People({
+  data,
+  items,
+  today,
+  aiReady,
+  onOpen,
+}: {
+  data: HubExport;
+  items: WorkItem[];
+  today: string;
+  aiReady: boolean;
+  onOpen: (key: string) => void;
+}) {
+  const [chosen, setChosen] = useState<string | null>(null);
+  const openWork = (person: string) =>
+    items.filter(
+      (item) => item.stage !== "done" && samePerson(item.owner, person),
+    );
+  const events = (data.events ?? [])
+    .filter(
+      (event) =>
+        event.end >= today &&
+        event.people.some((person) => samePerson(person, chosen ?? "")),
+    )
+    .sort((a, b) => a.start.localeCompare(b.start));
+
   return (
     <section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {data.config.team.members.map((person) => {
-        const open = items.filter(
-          (item) => item.stage !== "done" && samePerson(item.owner, person),
-        );
+        const count = openWork(person).length;
         return (
-          <article
-            key={person}
-            className="rounded-3xl bg-[var(--surface)] p-6 text-center"
-          >
-            <span className="flex justify-center">
-              <Avatar name={person} size={84} />
-            </span>
-            <h2 className="heading mt-4 font-semibold">{person}</h2>
-            <p className="mt-1 text-sm text-[var(--muted)]">
-              {open.length
-                ? `${open.length} open ${open.length === 1 ? "item" : "items"}`
-                : "No open items"}
-            </p>
+          <article key={person}>
+            <button
+              type="button"
+              onClick={() => setChosen(person)}
+              className="lift w-full cursor-pointer rounded-3xl bg-[var(--surface)] p-6 text-center"
+            >
+              <span className="flex justify-center">
+                <Avatar name={person} size={84} />
+              </span>
+              <span className="heading mt-4 block font-semibold">{person}</span>
+              <span className="mt-1 block text-sm text-[var(--muted)]">
+                {count
+                  ? `${count} open ${count === 1 ? "item" : "items"}`
+                  : "No open items"}
+              </span>
+            </button>
           </article>
         );
       })}
+      {chosen ? (
+        <Dialog
+          title={
+            <span className="flex items-center gap-3">
+              <Avatar name={chosen} size={48} />
+              {chosen}
+            </span>
+          }
+          onClose={() => setChosen(null)}
+        >
+          <AiSummary
+            data={data}
+            kind="person"
+            subject={chosen}
+            ready={aiReady}
+          />
+          <h3 className="mt-5 font-semibold">Open work</h3>
+          {openWork(chosen).length ? (
+            <ul className="mt-2 space-y-2">
+              {openWork(chosen).map((item) => (
+                <li key={item.key}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChosen(null);
+                      onOpen(item.key);
+                    }}
+                    className="w-full cursor-pointer rounded-2xl bg-[var(--sunk)] p-3 text-left text-sm"
+                  >
+                    <span className="block font-semibold">{item.title}</span>
+                    <span className="text-[var(--muted)]">
+                      {stageLabel(item.stage)} · {item.progress}% · Due{" "}
+                      {item.due || "Not set"}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-sm text-[var(--muted)]">No open items.</p>
+          )}
+          {events.length ? (
+            <>
+              <h3 className="mt-5 font-semibold">Going to</h3>
+              <ul className="mt-2 space-y-1 text-sm">
+                {events.map((event) => (
+                  <li key={event.id}>
+                    {event.title} · {event.start}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </Dialog>
+      ) : null}
     </section>
   );
 }

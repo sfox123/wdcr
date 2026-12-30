@@ -11,7 +11,7 @@ export type DeliverableState =
 export type AttentionKind =
   "approval" | "blocked" | "overdue" | "risk" | "report" | "dates" | "quiet";
 
-export type Target = "projects" | "board";
+export type Target = "projects" | "board" | "calendar";
 
 export type AttentionItem = {
   id: string;
@@ -205,6 +205,16 @@ function upcomingItems(data: HubExport, today: string): UpcomingItem[] {
         target: "projects",
       });
     }
+  }
+  for (const event of data.events ?? []) {
+    if (event.end < today) continue;
+    add({
+      id: `event-${event.id}`,
+      title: event.title,
+      label: event.kind,
+      day: event.start < today ? today : event.start,
+      target: "calendar",
+    });
   }
   return items.sort((a, b) => a.day.localeCompare(b.day));
 }

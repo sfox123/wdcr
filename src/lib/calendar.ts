@@ -1,8 +1,9 @@
 import type { HubExport } from "./data";
+import { addDays } from "./dates";
 import { stageLabel, type WorkItem } from "./work";
 
 export type EventType =
-  "task" | "deliverable" | "meeting" | "report" | "project";
+  "task" | "deliverable" | "event" | "meeting" | "report" | "project";
 
 export const eventTypes: Array<{ id: EventType; label: string; tint: string }> =
   [
@@ -12,6 +13,7 @@ export const eventTypes: Array<{ id: EventType; label: string; tint: string }> =
       label: "Deliverable due dates",
       tint: "var(--tint-peach)",
     },
+    { id: "event", label: "Events", tint: "var(--pop-soft)" },
     { id: "meeting", label: "Meetings and notes", tint: "var(--tint-sky)" },
     { id: "report", label: "Reports", tint: "var(--tint-lilac)" },
     { id: "project", label: "Project dates", tint: "var(--tint-mint)" },
@@ -25,7 +27,7 @@ export type CalendarEvent = {
   detail: string;
   person: string;
   done: boolean;
-  target: "board" | "notes" | "projects";
+  target: "board" | "notes" | "projects" | "event";
 };
 
 export function calendarEvents(
@@ -42,6 +44,20 @@ export function calendarEvents(
     done: item.stage === "done",
     target: "board",
   }));
+  for (const event of data.events ?? []) {
+    for (let day = event.start; day <= event.end; day = addDays(day, 1)) {
+      events.push({
+        id: event.id,
+        type: "event",
+        day,
+        title: event.title,
+        detail: [event.kind, event.place].filter(Boolean).join(" · "),
+        person: event.people.length === 1 ? event.people[0] : "",
+        done: false,
+        target: "event",
+      });
+    }
+  }
   for (const note of data.meetings) {
     events.push({
       id: `note-${note.id}`,

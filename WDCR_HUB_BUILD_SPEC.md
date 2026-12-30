@@ -727,12 +727,13 @@ Translate database errors into plain sentences: `not_allowed`, `checklist_incomp
 
 ## 9. Screens
 
-Navigation: Overview · My work · Board · Calendar · Roundtable · Projects · Notes · People · Insights. Global search and **Quick add** (`Ctrl+K`) everywhere. Decisions sit under Notes. Admin and Help sit in the user menu.
+Navigation: Overview · My work · Board · Calendar · Whiteboard · Roundtable · Projects · Notes · People · Insights. Global search and **Quick add** (`Ctrl+K`) everywhere. Decisions sit under Notes. Admin and Help sit in the user menu.
 
 - **Overview.** "Needs attention" first, then KPI tiles, "Coming up", then charts. Attention order: awaiting *my* approval, blocked, overdue, at risk, report due, quiet. Every tile and chart segment opens the filtered list behind it.
 - **My work.** My actions this week, my deliverables, my check-in, items returned to me. Default page for members; admins land on Overview.
 - **Board.** Section 4.3. A card opens a panel with content, updates, files, approval and history.
-- **Calendar.** Day, week and month. Shows due dates, meetings, reports and project dates, with filters. Records have dates but no times, so there is no hour grid.
+- **Calendar.** Day, week and month. Shows due dates, events, meetings, reports and project dates, with filters. **Events** (conference, workshop and so on) have a type, start and optional end (60 days at most), place, link, project and who is going. The person who added an event, or an admin, can change or delete it. Records have dates but no times, so there is no hour grid.
+- **Whiteboard.** Shared sticky notes for ideas. Anyone can add, move and like notes; only the author or an admin can edit or delete one. **Make a task** opens Quick add with the idea as the title.
 - **Roundtable.** Full-screen agenda, one item at a time, previous/next keys, quick edit of owner, date and blocker, and "Add decision". Ends with "Close week".
 - **Project.** Summary and timeline, then tabs: Deliverables, Actions, Notes and decisions, Risks, Reports.
 - **Deliverable panel.** Checklist, updates, files, approval history. Large "Post update" button.
@@ -784,13 +785,20 @@ Send the notes as the user message with the roster, kind, note date and today's 
 
 Server-gathered facts only: project details, deliverable states, latest updates, open actions, risks, decisions, last 5 note summaries. About 200 words under Summary, Progress on deliverables, Risks and delays, Next steps. Stream into an editor, save as a draft, export to .docx.
 
-### 10.3 Later (phase 5)
+### 10.3 Project and person summaries (built)
+
+- A button on each project card and in each person's dialog writes a short summary: Progress, Needs attention, Next. It is labelled as an AI draft with its date, and is replaced when someone updates it.
+- It uses only what is in the hub: titles, status, dates, updates and meeting summaries. Never email addresses or full note text.
+- Uses the official Claude SDK (`@anthropic-ai/sdk`), with the model from `AI_MODEL`. Off until `ANTHROPIC_API_KEY` is set. 30 runs per person per day.
+- Not decided yet: approval criteria and how staff goals map to work. Do not invent them.
+
+### 10.4 Later (phase 5)
 
 - **Ask the hub:** answers with links to the records used. Start with Postgres full-text search; add `pgvector` only if that proves too weak.
 - **Hub MCP server:** lets Claude or VS Code read projects and actions with the user's own permissions. Read-only first.
 - **Dictation:** the team has already used it. Record in the browser, transcribe on the server, delete the audio straight after. Needs a transcription provider (section 15).
 
-### 10.4 Safety
+### 10.5 Safety
 
 - Limit: 30 runs per person per day, counted from `ai_runs`. Cap input at 60,000 characters and tell the user when text is cut.
 - The model gets no tools that write data.

@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { Dashboard, type View } from "@/components/dashboard";
 import { type HubActions, HubActionsProvider } from "@/components/hub-actions";
-import type { HubExport } from "@/lib/data";
+import type { HubExport, Idea } from "@/lib/data";
 import { displayName, personKey } from "@/lib/people";
 import { sampleHub } from "@/lib/sample-data";
 import { applyChange } from "@/lib/work-change";
@@ -26,8 +26,17 @@ export function SampleHub({
     sampleHub(today, displayName(userName)),
   );
 
-  const actions = useMemo<HubActions>(
-    () => ({
+  const actions = useMemo<HubActions>(() => {
+    const changeIdea = (id: string, change: (idea: Idea) => Partial<Idea>) => {
+      setData((current) => ({
+        ...current,
+        ideas: current.ideas?.map((item) =>
+          item.id === id ? { ...item, ...change(item) } : item,
+        ),
+      }));
+      return true;
+    };
+    return {
       sample: true,
       home: "/sample",
       saveWork: async (input) => {
@@ -66,14 +75,75 @@ export function SampleHub({
         setData((current) => ({ ...current, avatars: [{ person, seed }] }));
         return true;
       },
+      saveEvent: async ({ id, ...input }) => {
+        setData((current) => ({
+          ...current,
+          events: id
+            ? current.events?.map((item) =>
+                item.id === id ? { ...item, ...input } : item,
+              )
+            : [
+                ...(current.events ?? []),
+                {
+                  ...input,
+                  id: crypto.randomUUID(),
+                  by: displayName(userName),
+                  byEmail: email,
+                },
+              ],
+        }));
+        return true;
+      },
+      removeEvent: async (id) => {
+        setData((current) => ({
+          ...current,
+          events: current.events?.filter((item) => item.id !== id),
+        }));
+        return true;
+      },
+      saveIdea: async ({ id, ...input }) => {
+        if (id) changeIdea(id, () => input);
+        else
+          setData((current) => ({
+            ...current,
+            ideas: [
+              ...(current.ideas ?? []),
+              {
+                ...input,
+                id: crypto.randomUUID(),
+                likes: {},
+                by: displayName(userName),
+                byEmail: email,
+                createdAt: new Date().toISOString(),
+              },
+            ],
+          }));
+        return true;
+      },
+      removeIdea: async (id) => {
+        setData((current) => ({
+          ...current,
+          ideas: current.ideas?.filter((item) => item.id !== id),
+        }));
+        return true;
+      },
+      moveIdea: async ({ id, x, y }) => changeIdea(id, () => ({ x, y })),
+      likeIdea: async ({ id, liked }) =>
+        changeIdea(id, (idea) => {
+          const { [personKey(userName)]: _, ...others } = idea.likes;
+          return {
+            likes: liked ? { ...others, [personKey(userName)]: true } : others,
+          };
+        }),
+      // The sample shows example summaries and never calls the AI.
+      summarise: async () => "off",
       // The file never leaves the browser; only its name is shown.
       upload: async (file) => ({
         name: file.name,
         url: "https://example.org/sample",
       }),
-    }),
-    [data, userName],
-  );
+    };
+  }, [data, userName]);
 
   return (
     <HubActionsProvider value={actions}>

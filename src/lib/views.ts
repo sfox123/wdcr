@@ -8,6 +8,7 @@ const views = new Set<string>([
   "calendar",
   "notes",
   "people",
+  "whiteboard",
 ] satisfies View[]);
 
 /** The page named in a link, or the Overview if there is no such page. */
