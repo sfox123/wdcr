@@ -9,7 +9,14 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import { GripVertical, Heart, ListPlus, Pencil, Plus } from "lucide-react";
+import {
+  GripVertical,
+  Heart,
+  Lightbulb,
+  ListPlus,
+  Pencil,
+  Plus,
+} from "lucide-react";
 import { startTransition, useOptimistic, useState, useTransition } from "react";
 import { Avatar } from "@/components/avatar";
 import { Dialog } from "@/components/dialog";
@@ -27,10 +34,23 @@ import {
 } from "@/lib/team-items";
 import type { Actor } from "@/lib/work";
 
+const asTitle = (idea: Idea) => idea.text.replace(/\s+/g, " ").slice(0, 180);
+
 const tintOf = (color: string) =>
   ideaColors.find((item) => item.id === color)?.tint ?? ideaColors[0].tint;
 
-export function Whiteboard({ ideas, actor }: { ideas: Idea[]; actor: Actor }) {
+/** Loose sticky notes. Any of them can grow into a brainstorm. */
+export function Whiteboard({
+  ideas,
+  actor,
+  onBrainstorm,
+  onMakeTask,
+}: {
+  ideas: Idea[];
+  actor: Actor;
+  onBrainstorm: (title: string) => void;
+  onMakeTask: (title: string) => void;
+}) {
   const { moveIdea, likeIdea } = useHubActions();
   const [editing, setEditing] = useState<Idea | "new" | null>(null);
   const [message, setMessage] = useState("");
@@ -61,7 +81,7 @@ export function Whiteboard({ ideas, actor }: { ideas: Idea[]; actor: Actor }) {
     });
 
   return (
-    <section className="mt-6">
+    <section className="mt-4">
       <div className="flex flex-wrap items-center gap-4">
         <button
           type="button"
@@ -106,6 +126,8 @@ export function Whiteboard({ ideas, actor }: { ideas: Idea[]; actor: Actor }) {
                 liked={Boolean(idea.likes[me])}
                 editable={canManage(idea, actor)}
                 onEdit={() => setEditing(idea)}
+                onBrainstorm={() => onBrainstorm(asTitle(idea))}
+                onMakeTask={() => onMakeTask(asTitle(idea))}
                 onLike={() => {
                   const liked = !idea.likes[me];
                   const { [me]: _, ...others } = idea.likes;
@@ -139,14 +161,17 @@ function Note({
   editable,
   onEdit,
   onLike,
+  onBrainstorm,
+  onMakeTask,
 }: {
   idea: Idea;
   liked: boolean;
   editable: boolean;
   onEdit: () => void;
   onLike: () => void;
+  onBrainstorm: () => void;
+  onMakeTask: () => void;
 }) {
-  const { sample } = useHubActions();
   const {
     attributes,
     listeners,
@@ -203,15 +228,25 @@ function Note({
           />
           {likes}
         </button>
-        {sample ? null : (
-          <a
-            href={`/quick?tab=task&title=${encodeURIComponent(idea.text.replace(/\s+/g, " ").slice(0, 180))}`}
-            className="flex h-8 items-center gap-1.5 rounded-full px-2 font-semibold"
-          >
-            <ListPlus size={16} aria-hidden="true" />
-            Make a task
-          </a>
-        )}
+        <button
+          type="button"
+          onClick={onMakeTask}
+          title="Make a task"
+          aria-label="Make a task"
+          className="flex h-8 items-center gap-1.5 rounded-full px-2 font-semibold"
+        >
+          <ListPlus size={16} aria-hidden="true" />
+          Task
+        </button>
+        <button
+          type="button"
+          onClick={onBrainstorm}
+          aria-label="Brainstorm this idea"
+          title="Brainstorm this idea"
+          className="grid h-8 w-8 cursor-pointer place-items-center rounded-full"
+        >
+          <Lightbulb size={16} aria-hidden="true" />
+        </button>
         {editable ? (
           <button
             type="button"

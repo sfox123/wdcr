@@ -3,22 +3,32 @@ import "server-only";
 import { GetCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { dynamo, dynamoTable } from "@/lib/aws";
 import type { HubExport } from "@/lib/data";
+import { leadOf } from "@/lib/people";
 import { startingTeam } from "@/lib/team";
 
-async function queryPrefix(prefix: string) {
-  const response = await dynamo.send(
-    new QueryCommand({
-      TableName: dynamoTable,
-      KeyConditionExpression: "PK = :pk AND begins_with(SK, :prefix)",
-      ExpressionAttributeValues: {
-        ":pk": "DATA",
-        ":prefix": prefix,
-      },
-    }),
-  );
+/** Every live record of one kind. DynamoDB returns at most 1 MB at a time. */
+export async function queryPrefix(prefix: string) {
+  // biome-ignore lint/suspicious/noExplicitAny: DynamoDB rows are untyped
+  const rows: any[] = [];
+  let from: Record<string, unknown> | undefined;
+  do {
+    const response = await dynamo.send(
+      new QueryCommand({
+        TableName: dynamoTable,
+        KeyConditionExpression: "PK = :pk AND begins_with(SK, :prefix)",
+        ExpressionAttributeValues: {
+          ":pk": "DATA",
+          ":prefix": prefix,
+        },
+        ExclusiveStartKey: from,
+      }),
+    );
+    rows.push(...(response.Items ?? []).map((item) => item.data));
+    from = response.LastEvaluatedKey;
+  } while (from);
 
-  // Deleted events and ideas stay as empty records.
-  return (response.Items ?? []).map((item) => item.data).filter(Boolean);
+  // Deleted events and ideas are empty; other deleted records are archived.
+  return rows.filter((row) => row && !row.archivedAt);
 }
 
 export async function loadAwsHubData(): Promise<HubExport> {
@@ -35,6 +45,8 @@ export async function loadAwsHubData(): Promise<HubExport> {
     events,
     ideas,
     summaries,
+    sessions,
+    profiles,
   ] = await Promise.all([
     dynamo.send(
       new GetCommand({
@@ -58,6 +70,8 @@ export async function loadAwsHubData(): Promise<HubExport> {
     queryPrefix("EVENT#"),
     queryPrefix("IDEA#"),
     queryPrefix("SUMMARY#"),
+    queryPrefix("SESSION#"),
+    queryPrefix("PROFILE#"),
   ]);
 
   return {
@@ -65,15 +79,24 @@ export async function loadAwsHubData(): Promise<HubExport> {
     config:
       team.Item?.data ??
       ({ team: { members: startingTeam } } as HubExport["config"]),
-    projects: projects as HubExport["projects"],
+    projects: (projects as HubExport["projects"]).map((project) => ({
+      ...project,
+      lead: leadOf(project),
+    })),
     deliverables: deliverables as HubExport["deliverables"],
     updates: updates as HubExport["updates"],
-    meetings: meetings as HubExport["meetings"],
+    // Transcripts are long, so the page gets them only when a note is opened.
+    meetings: (meetings as HubExport["meetings"]).map(({ body, ...note }) => ({
+      ...note,
+      hasBody: Boolean(body),
+    })),
     tasks: tasks as HubExport["tasks"],
     approvals: approvals as HubExport["approvals"],
     avatars: avatars as HubExport["avatars"],
     events: events as HubExport["events"],
     ideas: ideas as HubExport["ideas"],
     summaries: summaries as HubExport["summaries"],
+    sessions: sessions as HubExport["sessions"],
+    profiles: profiles as HubExport["profiles"],
   };
 }

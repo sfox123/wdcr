@@ -82,7 +82,7 @@ The group already runs a weekly roundtable, so build on a **weekly cycle with a 
 
 ### 4.1 Structure
 
-`Project → Deliverable → Action`. A deliverable is what a partner or donor receives. An action is a step one person can finish within about a week. Actions may also stand alone or come from a note.
+`Project → Deliverable → Action`. A deliverable is what a partner or donor receives. An action is a step one person can finish within about a week. Actions may also stand alone or come from a note. In the app an action is called a **task**. A task can belong to a deliverable, and several people can share it: one owner plus helpers, who may all move and update it.
 
 ### 4.2 The weekly loop
 
@@ -96,7 +96,7 @@ The group already runs a weekly roundtable, so build on a **weekly cycle with a 
 
 ### 4.3 Rules
 
-- **Board columns:** Pending · Doing · Blocked · Submitted · Done, for tasks and deliverables together. Filter by person or project. Cards can be dragged by mouse, touch or keyboard, or moved from the card's panel. Blocked needs a reason, Submitted needs a note (and a file or link for a deliverable), and Done is reached only through approval. The "This week" cycle is added in phase 4.
+- **Board columns:** Pending · Doing · Blocked · Submitted · Done, for tasks only; deliverables are managed on the project page and the Deliverables page. Filter by person or project. Cards can be dragged by mouse, touch or keyboard, or moved from the card's panel. Blocked needs a reason, Submitted needs a note (and a file or link for a deliverable), and Done is reached only through approval. The "This week" cycle is added in phase 4.
 - **Work in progress limit:** 3 actions in progress per person. Warn, never block.
 - **Blocked is a flag with a reason,** separate from status. It goes to the top of the Overview.
 - **Health is separate from status:** On track, At risk, Off track. Overdue is calculated, never typed.
@@ -733,9 +733,12 @@ Navigation: Overview · My work · Board · Calendar · Whiteboard · Roundtable
 - **My work.** My actions this week, my deliverables, my check-in, items returned to me. Default page for members; admins land on Overview.
 - **Board.** Section 4.3. A card opens a panel with content, updates, files, approval and history.
 - **Calendar.** Day, week and month. Shows due dates, events, meetings, reports and project dates, with filters. **Events** (conference, workshop and so on) have a type, start and optional end (60 days at most), place, link, project and who is going. The person who added an event, or an admin, can change or delete it. Records have dates but no times, so there is no hour grid.
-- **Whiteboard.** Shared sticky notes for ideas. Anyone can add, move and like notes; only the author or an admin can edit or delete one. **Make a task** opens Quick add with the idea as the title.
+- **Whiteboard.** Two tabs. **Brainstorms** are saved full-screen sessions (Excalidraw) that start from one idea or question: sticky notes with the author's name, pen, shapes and text. Several people can work on one at the same time; changes are merged every few seconds. No images or embeds. **Idea wall** keeps the quick shared notes: anyone can add, move and like; only the author or an admin can edit or delete. **Brainstorm** opens a session from an idea, and **Make a task** turns it into a task.
 - **Roundtable.** Full-screen agenda, one item at a time, previous/next keys, quick edit of owner, date and blocker, and "Add decision". Ends with "Close week".
-- **Project.** Summary and timeline, then tabs: Deliverables, Actions, Notes and decisions, Risks, Reports.
+- **Projects.** Clickable cards with search, filters (status, person, category, donor, location) and grouping, built for 100 or more projects.
+- **Project.** One page with everything, editable in place: description, status, category, lead, team members, dates, donor, budget, location, reporting, partners, consultants, outputs, impact with percent reached, timeline, deliverables (each with a budget and its table of tasks: team, progress trail, status), staff time, meetings, brainstorms, files, events and latest updates. Only the name is required; unknown values show "Not set". The lead, creator, team members and admins can edit; only the lead or an admin can change the lead or approve. If two people edit at once, the second is warned and nothing is overwritten.
+- **Notes and meetings.** **Start meeting** listens through this device's microphone and turns speech into text with the browser's speech service (Chrome or Edge; the sound goes to Google or Microsoft, and the screen says so). Stopping opens an editable note. Keeping the sound recording is optional, and it plays back from the note. Unsaved text is kept on the device. Every signed-in person can read and edit notes.
+- **People.** Cards with title, projects, and staff time as a percentage per project or other work. Each person edits their own card; an admin can edit all.
 - **Deliverable panel.** Checklist, updates, files, approval history. Large "Post update" button.
 - **Notes.** List with search, kind and project filters. Full page per note with summary, decisions, actions and the original text. Unsaved input is kept in the browser as a draft.
 - **People.** Current view, plus work in progress. No scores.
@@ -796,7 +799,7 @@ Server-gathered facts only: project details, deliverable states, latest updates,
 
 - **Ask the hub:** answers with links to the records used. Start with Postgres full-text search; add `pgvector` only if that proves too weak.
 - **Hub MCP server:** lets Claude or VS Code read projects and actions with the user's own permissions. Read-only first.
-- **Dictation:** the team has already used it. Record in the browser, transcribe on the server, delete the audio straight after. Needs a transcription provider (section 15).
+- **Dictation:** built with the browser's speech service (section 9, Notes and meetings). A server transcription provider is still open (section 15).
 
 ### 10.5 Safety
 

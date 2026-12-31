@@ -1,5 +1,5 @@
 import type { HubExport } from "./data";
-import { ownerOf, samePerson } from "./people";
+import { leadOf, ownerOf, samePerson } from "./people";
 
 type Project = HubExport["projects"][number];
 type Deliverable = HubExport["deliverables"][number];
@@ -49,6 +49,7 @@ export type WorkUpdate = {
   date: string;
   note: string;
   status: string;
+  progress: number;
   files: WorkFile[];
 };
 
@@ -59,12 +60,20 @@ export type WorkItem = {
   id: string;
   title: string;
   project?: Project;
+  /** Tasks only: the deliverable this belongs to. */
+  deliverable?: { id: string; title: string };
+  /** Deliverables only. */
+  type: string;
+  budget: string;
   owner: string;
+  helpers: string[];
   ownerEmail: string;
   creatorEmail: string;
   due: string;
   stage: Stage;
   progress: number;
+  /** Every recorded progress figure in order, ending with today's. */
+  trail: Array<{ date: string; progress: number }>;
   content: string;
   blockedReason: string;
   updates: WorkUpdate[];
@@ -93,6 +102,7 @@ export function toWorkItem(
     | { kind: "task"; record: Task },
   project: Project | undefined,
   allUpdates: HubExport["updates"],
+  deliverable?: { id: string; title: string },
 ): WorkItem {
   const { kind, record } = source;
   const updates = allUpdates
@@ -110,6 +120,7 @@ export function toWorkItem(
       date: update.date,
       note: update.note,
       status: update.status,
+      progress: update.progress ?? 0,
       files: update.files ?? [],
     }));
   const files = updates.flatMap((update) => update.files);
@@ -129,18 +140,33 @@ export function toWorkItem(
       ? taskStages[source.record.status]
       : deliverableStage(source.record);
 
+  const progress = stage === "done" ? 100 : (record.progress ?? 0);
+  const trail: WorkItem["trail"] = [];
+  for (const update of [
+    ...updates.toReversed(),
+    { date: updates[0]?.date ?? "", progress },
+  ]) {
+    if ((trail.at(-1)?.progress ?? 0) !== update.progress)
+      trail.push({ date: update.date, progress: update.progress });
+  }
+
   return {
     key: `${kind}-${record.id}`,
     kind,
     id: record.id,
     title: record.title,
     project,
+    deliverable,
+    type: source.kind === "deliverable" ? source.record.type : "",
+    budget: source.kind === "deliverable" ? (source.record.budget ?? "") : "",
     owner: ownerOf(record.owner),
+    helpers: source.kind === "task" ? (source.record.helpers ?? []) : [],
     ownerEmail: record.ownerEmail ?? "",
     creatorEmail: record.creatorEmail ?? "",
     due: record.due,
     stage,
-    progress: stage === "done" ? 100 : (record.progress ?? 0),
+    progress,
+    trail,
     content: record.notes ?? "",
     blockedReason: record.blockedReason ?? "",
     updates,
@@ -150,19 +176,32 @@ export function toWorkItem(
 
 export function workItems(data: HubExport): WorkItem[] {
   const projects = new Map(data.projects.map((item) => [item.id, item]));
+  const deliverables = new Map(
+    data.deliverables.map((item) => [item.id, item]),
+  );
+  const updates = new Map<string, HubExport["updates"]>();
+  for (const update of data.updates) {
+    const key = update.task
+      ? `task-${update.task}`
+      : `deliverable-${update.deliverable}`;
+    const known = updates.get(key);
+    if (known) known.push(update);
+    else updates.set(key, [update]);
+  }
   return [
     ...data.deliverables.map((record) =>
       toWorkItem(
         { kind: "deliverable", record },
         projects.get(record.project),
-        data.updates,
+        updates.get(`deliverable-${record.id}`) ?? [],
       ),
     ),
     ...data.tasks.map((record) =>
       toWorkItem(
         { kind: "task", record },
         projects.get(record.project),
-        data.updates,
+        updates.get(`task-${record.id}`) ?? [],
+        deliverables.get(record.deliverable ?? ""),
       ),
     ),
   ].sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999"));
@@ -171,17 +210,40 @@ export function workItems(data: HubExport): WorkItem[] {
 const sameEmail = (a: string, b: string) =>
   a !== "" && a.toLowerCase() === b.toLowerCase();
 
+/** The owner or anyone sharing the work. */
 export function isOwner(item: WorkItem, actor: Actor): boolean {
-  return item.ownerEmail
-    ? sameEmail(item.ownerEmail, actor.email)
-    : samePerson(item.owner, actor.name);
+  return (
+    item.helpers.some((helper) => samePerson(helper, actor.name)) ||
+    (item.ownerEmail
+      ? sameEmail(item.ownerEmail, actor.email)
+      : samePerson(item.owner, actor.name))
+  );
 }
 
-function leads(item: WorkItem, actor: Actor): boolean {
+export const worksOn = (item: WorkItem, person: string) =>
+  [item.owner, ...item.helpers].some((name) => samePerson(name, person));
+
+const leads = (item: WorkItem, actor: Actor) =>
+  leadsProject(item.project, actor);
+
+export function leadsProject(
+  project: Project | undefined,
+  actor: Actor,
+): boolean {
   return Boolean(
-    item.project &&
-      (samePerson(item.project.lead, actor.name) ||
-        sameEmail(item.project.creatorEmail ?? "", actor.email)),
+    project &&
+      (samePerson(leadOf(project), actor.name) ||
+        sameEmail(project.creatorEmail ?? "", actor.email)),
+  );
+}
+
+/** Details can be filled in by the whole project team, not just the lead. */
+export function editsProject(project: Project, actor: Actor): boolean {
+  return (
+    actor.isAdmin ||
+    !leadOf(project) ||
+    leadsProject(project, actor) ||
+    (project.members ?? []).some((member) => samePerson(member, actor.name))
   );
 }
 

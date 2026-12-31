@@ -33,3 +33,7 @@ export function samePerson(a?: string, b?: string): boolean {
 export function ownerOf(owner?: string): string {
   return !owner || ["Unassigned", "Not set"].includes(owner) ? "" : owner;
 }
+
+/** The first imported projects keep their lead in "owner". */
+export const leadOf = (project: { lead?: string; owner?: string }) =>
+  ownerOf(project.lead) || ownerOf(project.owner);

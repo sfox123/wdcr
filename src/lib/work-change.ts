@@ -104,7 +104,9 @@ export function applyChange(
     next.approvedBy = stage === "done" ? displayName(actor.name) : "";
   }
 
-  const history = moved || change.note || change.files.length || claims;
+  const progressed = (next.progress ?? 0) !== (record.progress ?? 0);
+  const history =
+    moved || progressed || change.note || change.files.length || claims;
   const update = {
     id: updateId,
     deliverable: change.kind === "deliverable" ? change.id : "",

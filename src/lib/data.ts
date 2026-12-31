@@ -40,6 +40,28 @@ export type Summary = {
   by: string;
 };
 
+/** A saved whiteboard session. Its drawing is stored and loaded separately. */
+export type BoardSession = {
+  id: string;
+  title: string;
+  project: string;
+  by: string;
+  byEmail: string;
+  people: string[];
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** What someone does and how their time is shared out. */
+export type Profile = {
+  person: string;
+  title: string;
+  /** A project id, or no project and a label such as "Leave" or "Admin". */
+  time: Array<{ project: string; label: string; percent: number }>;
+  updatedAt: string;
+  updatedBy: string;
+};
+
 export type HubExport = {
   exportedOn: string;
   config: { team: { members: string[] } };
@@ -56,6 +78,20 @@ export type HubExport = {
     lead?: string;
     creator?: string;
     creatorEmail?: string;
+    members?: string[];
+    category?: string;
+    donor?: string;
+    budget?: string;
+    location?: string;
+    partners?: string[];
+    consultants?: string[];
+    outputs?: string[];
+    impact?: string;
+    /** How far the impact has been reached, or null if nobody has said. */
+    impactProgress?: number | null;
+    createdAt?: string;
+    updatedAt?: string;
+    updatedBy?: string;
   }>;
   deliverables: Array<{
     id: string;
@@ -71,6 +107,8 @@ export type HubExport = {
     ownerEmail?: string;
     creatorEmail?: string;
     blockedReason?: string;
+    budget?: string;
+    updatedAt?: string;
   }>;
   updates: Array<{
     id: string;
@@ -97,11 +135,23 @@ export type HubExport = {
     attachmentName?: string;
     attachmentKey?: string;
     authorName?: string;
+    authorEmail?: string;
+    with?: string;
+    /** The text is left out of the page and read when the note is opened. */
+    hasBody?: boolean;
+    createdAt?: string;
+    updatedAt?: string;
+    updatedBy?: string;
   }>;
   tasks: Array<{
     id: string;
     title: string;
     project: string;
+    /** The deliverable this is a step towards, if any. */
+    deliverable?: string;
+    /** People working on it besides the owner. */
+    helpers?: string[];
+    updatedAt?: string;
     owner: string;
     ownerEmail?: string;
     due: string;
@@ -123,6 +173,8 @@ export type HubExport = {
   events?: TeamEvent[];
   ideas?: Idea[];
   summaries?: Summary[];
+  sessions?: BoardSession[];
+  profiles?: Profile[];
 };
 
 export function loadHubData(): HubExport {

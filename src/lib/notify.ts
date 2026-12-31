@@ -31,7 +31,7 @@ export async function notifyAssigned(work: {
         `Hello ${displayName(work.owner)},`,
         `${displayName(work.assignedBy)} assigned you a ${work.kind}: ${work.title}`,
         `Due: ${work.due || "Not set"}`,
-        `Open it: ${hub}/?view=board&item=${work.kind}-${work.id}`,
+        `Open it: ${hub}/?view=${work.kind === "task" ? "board" : "deliverables"}&item=${work.kind}-${work.id}`,
       ].join("\n\n"),
     });
   } catch (error) {

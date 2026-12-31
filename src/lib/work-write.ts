@@ -1,13 +1,9 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
-import {
-  GetCommand,
-  QueryCommand,
-  TransactWriteCommand,
-} from "@aws-sdk/lib-dynamodb";
+import { GetCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { dynamo, dynamoTable } from "@/lib/aws";
-import type { HubExport } from "@/lib/data";
+import { queryPrefix } from "@/lib/aws-data";
 import type { Actor, WorkError } from "@/lib/work";
 import { applyChange, type WorkChange } from "@/lib/work-change";
 
@@ -18,25 +14,17 @@ async function getData(sk: string) {
   return result.Item?.data;
 }
 
-async function getUpdates(): Promise<HubExport["updates"]> {
-  const result = await dynamo.send(
-    new QueryCommand({
-      TableName: dynamoTable,
-      KeyConditionExpression: "PK = :pk AND begins_with(SK, :sk)",
-      ExpressionAttributeValues: { ":pk": "DATA", ":sk": "UPDATE#" },
-    }),
-  );
-  return (result.Items ?? []).map((item) => item.data);
-}
-
 /** Saves the item and its history entry together, or neither. */
 export async function saveWork(
   change: WorkChange,
   actor: Actor,
 ): Promise<WorkError | null> {
   const sk = `${change.kind === "task" ? "TASK" : "DELIVERABLE"}#${change.id}`;
-  const [record, updates] = await Promise.all([getData(sk), getUpdates()]);
-  if (!record) return "not_found";
+  const [record, updates] = await Promise.all([
+    getData(sk),
+    queryPrefix("UPDATE#"),
+  ]);
+  if (!record || record.archivedAt) return "not_found";
   const project = record.project
     ? await getData(`PROJECT#${record.project}`)
     : undefined;

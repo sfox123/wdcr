@@ -70,14 +70,17 @@ export function Board({
   today,
   query,
   onOpen,
+  onAdd,
 }: {
+  /** Tasks only; deliverables live on their project's page. */
   items: WorkItem[];
   actor: Actor;
   today: string;
   query: string;
   onOpen: (key: string, stage?: Stage) => void;
+  onAdd: () => void;
 }) {
-  const { sample, saveWork } = useHubActions();
+  const { saveWork } = useHubActions();
   const [mineOnly, setMineOnly] = useState(false);
   const [projectId, setProjectId] = useState("");
   const [message, setMessage] = useState("");
@@ -113,7 +116,7 @@ export function Board({
     (item) =>
       (!mineOnly || isOwner(item, actor)) &&
       (!projectId || item.project?.id === projectId) &&
-      `${item.title} ${item.owner} ${item.project?.name ?? ""}`
+      `${item.title} ${item.owner} ${item.helpers.join(" ")} ${item.project?.name ?? ""} ${item.deliverable?.title ?? ""}`
         .toLowerCase()
         .includes(query.toLowerCase()),
   );
@@ -187,15 +190,14 @@ export function Board({
             </option>
           ))}
         </select>
-        {sample ? null : (
-          <a
-            href="/quick?tab=task"
-            className="flex items-center gap-2 rounded-full bg-[var(--pop)] px-5 py-2.5 text-sm font-semibold text-[var(--on-pop)] sm:ml-auto"
-          >
-            <Plus size={18} aria-hidden="true" />
-            Add a task
-          </a>
-        )}
+        <button
+          type="button"
+          onClick={onAdd}
+          className="flex cursor-pointer items-center gap-2 rounded-full bg-[var(--pop)] px-5 py-2.5 text-sm font-semibold text-[var(--on-pop)] sm:ml-auto"
+        >
+          <Plus size={18} aria-hidden="true" />
+          Add a task
+        </button>
       </div>
       <p className="mt-3 text-sm text-[var(--muted)]">
         Drag a card to move it, or click it to add notes, files and updates.
@@ -346,10 +348,8 @@ function CardBody({ item, today }: { item: WorkItem; today: string }) {
   return (
     <>
       <span className="flex flex-wrap gap-1.5 pr-7 text-xs font-medium">
-        <span
-          className={`rounded-full px-2.5 py-1 ${item.kind === "task" ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "bg-[var(--soon-soft)] text-[var(--soon)]"}`}
-        >
-          {item.kind === "task" ? "Task" : "Deliverable"}
+        <span className="line-clamp-2 rounded-xl bg-[var(--accent-soft)] px-2.5 py-1 text-[var(--accent)]">
+          {item.project?.name ?? "No project"}
         </span>
         {late ? (
           <span className="rounded-full bg-[var(--critical-soft)] px-2.5 py-1 text-[var(--critical)]">
@@ -360,9 +360,9 @@ function CardBody({ item, today }: { item: WorkItem; today: string }) {
       <span className="mt-2.5 block break-words font-semibold leading-snug">
         {item.title}
       </span>
-      {item.project ? (
+      {item.deliverable ? (
         <span className="mt-1 block text-xs text-[var(--muted)]">
-          {item.project.name}
+          {item.deliverable.title}
         </span>
       ) : null}
       {item.stage === "blocked" && item.blockedReason ? (
@@ -394,6 +394,12 @@ function CardBody({ item, today }: { item: WorkItem; today: string }) {
       </span>
       <span className="mt-3 flex items-center gap-2 text-xs text-[var(--muted)]">
         <Avatar name={item.owner} size={26} label />
+        {item.helpers.map((name) => (
+          <span key={name} title={name} className="-ml-3">
+            <Avatar name={name} size={26} />
+            <span className="sr-only">and {name}</span>
+          </span>
+        ))}
         <span className="ml-auto flex items-center gap-1 rounded-full bg-[var(--sunk)] px-2 py-1">
           <FileText size={13} aria-hidden="true" />
           {item.files.length}

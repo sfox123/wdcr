@@ -1,11 +1,30 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Dashboard, type View } from "@/components/dashboard";
+import type { z } from "zod";
+import { Dashboard } from "@/components/dashboard";
 import { type HubActions, HubActionsProvider } from "@/components/hub-actions";
 import type { HubExport, Idea } from "@/lib/data";
 import { displayName, personKey } from "@/lib/people";
-import { sampleHub } from "@/lib/sample-data";
+import {
+  checkDelete,
+  deliverableSchema,
+  type Edit,
+  editDeliverable,
+  editNote,
+  editProfile,
+  editProject,
+  editSession,
+  editTask,
+  noteSchema,
+  profileSchema,
+  projectSchema,
+  type Saved,
+  sessionSchema,
+  taskSchema,
+} from "@/lib/records";
+import { sampleHub, sampleScene } from "@/lib/sample-data";
+import { mergeScene, type Scene } from "@/lib/scene";
 import { applyChange } from "@/lib/work-change";
 
 const email = "sample@example.org";
@@ -14,19 +33,47 @@ const email = "sample@example.org";
 export function SampleHub({
   today,
   userName,
-  initialView,
-  initialItem,
 }: {
   today: string;
   userName: string;
-  initialView?: View;
-  initialItem?: string;
 }) {
   const [data, setData] = useState<HubExport>(() =>
     sampleHub(today, displayName(userName)),
   );
 
+  const [scenes] = useState(
+    () => new Map<string, Scene>([["s1", { rev: 1, elements: sampleScene() }]]),
+  );
+
   const actions = useMemo<HubActions>(() => {
+    const actor = { name: userName, email, isAdmin: true };
+    const find = <T extends { id: string }>(list: T[] = [], id?: string) =>
+      list.find((item) => item.id === id);
+    /** The same checks as the server, kept in this tab. */
+    const save = <S extends z.ZodType, T>(
+      schema: S,
+      input: unknown,
+      list: "projects" | "deliverables" | "tasks" | "meetings" | "sessions",
+      edit: (value: z.output<S>, id: string) => Edit<T>,
+      more?: (value: z.output<S>, id: string) => Partial<HubExport>,
+    ): Saved => {
+      const parsed = schema.safeParse(input);
+      if (!parsed.success) return { ok: false, error: "invalid" };
+      const known = (input as { id?: string }).id;
+      const id = known ?? crypto.randomUUID();
+      const result = edit(parsed.data, id);
+      if ("error" in result) return { ok: false, error: result.error };
+      setData((current) => ({
+        ...current,
+        ...more?.(parsed.data, id),
+        [list]: known
+          ? (current[list] ?? []).map((item) =>
+              item.id === id ? result.next : item,
+            )
+          : [...(current[list] ?? []), result.next],
+      }));
+      return { ok: true, id };
+    };
     const changeIdea = (id: string, change: (idea: Idea) => Partial<Idea>) => {
       setData((current) => ({
         ...current,
@@ -69,6 +116,123 @@ export function SampleHub({
           updates: update ? [...current.updates, update] : current.updates,
         }));
         return { ok: true };
+      },
+      saveProject: async (input) =>
+        save(
+          projectSchema,
+          input,
+          "projects",
+          (value, id) =>
+            editProject(
+              find(data.projects, input.id),
+              value,
+              actor,
+              new Date(),
+              id,
+            ),
+          (value, project) => ({
+            deliverables: [
+              ...data.deliverables,
+              ...value.deliverables.map((title) => ({
+                id: crypto.randomUUID(),
+                project,
+                title,
+                type: "",
+                owner: "",
+                due: "",
+                status: "Not started",
+                progress: 0,
+                notes: "",
+              })),
+            ],
+          }),
+        ),
+      saveDeliverable: async (input) =>
+        save(deliverableSchema, input, "deliverables", (value, id) =>
+          editDeliverable(
+            find(data.deliverables, input.id),
+            find(data.projects, value.project),
+            value,
+            actor,
+            new Date(),
+            id,
+          ),
+        ),
+      saveTask: async (input) =>
+        save(taskSchema, input, "tasks", (value, id) =>
+          editTask(
+            find(data.tasks, input.id),
+            find(data.projects, value.project),
+            value,
+            actor,
+            new Date(),
+            id,
+          ),
+        ),
+      saveNote: async (input) =>
+        save(noteSchema, input, "meetings", (value, id) =>
+          editNote(find(data.meetings, input.id), value, actor, new Date(), id),
+        ),
+      saveSession: async (input) =>
+        save(sessionSchema, input, "sessions", (value, id) =>
+          editSession(
+            find(data.sessions, input.id),
+            value,
+            actor,
+            new Date(),
+            id,
+          ),
+        ),
+      saveProfile: async (input) => {
+        const parsed = profileSchema.safeParse(input);
+        if (!parsed.success) return { ok: false, error: "invalid" };
+        const person = personKey(parsed.data.person);
+        const result = editProfile(
+          data.profiles?.find((profile) => profile.person === person),
+          parsed.data,
+          actor,
+          new Date(),
+        );
+        if ("error" in result) return { ok: false, error: result.error };
+        setData((current) => ({
+          ...current,
+          profiles: [
+            ...(current.profiles ?? []).filter(
+              (profile) => profile.person !== person,
+            ),
+            result.next,
+          ],
+        }));
+        return { ok: true, id: person };
+      },
+      removeRecord: async ({ kind, id }) => {
+        const error = checkDelete(data, kind, id, actor);
+        if (error) return { ok: false, error };
+        const list = {
+          project: "projects",
+          deliverable: "deliverables",
+          task: "tasks",
+          note: "meetings",
+          session: "sessions",
+        }[kind] as "projects";
+        setData((current) => ({
+          ...current,
+          [list]: current[list].filter((item) => item.id !== id),
+        }));
+        return { ok: true, id };
+      },
+      readNote: async (id) => find(data.meetings, id)?.body ?? "",
+      draftNote: async () => ({ ok: false, error: "off" }),
+      syncBoard: async (id, rev, elements) => {
+        const old = scenes.get(id) ?? { rev: 0, elements: [] };
+        const next = elements.length
+          ? {
+              rev: old.rev + 1,
+              elements: mergeScene(old.elements, [...elements], Date.now()),
+            }
+          : old;
+        scenes.set(id, next);
+        return next.rev === rev ? null : next;
       },
       saveAvatar: async (seed) => {
         const person = personKey(userName);
@@ -143,7 +307,7 @@ export function SampleHub({
         url: "https://example.org/sample",
       }),
     };
-  }, [data, userName]);
+  }, [data, userName, scenes]);
 
   return (
     <HubActionsProvider value={actions}>
@@ -152,8 +316,6 @@ export function SampleHub({
         today={today}
         userName={userName}
         userEmail={email}
-        initialView={initialView}
-        initialItem={initialItem}
         isAdmin
       />
     </HubActionsProvider>

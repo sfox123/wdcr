@@ -1,6 +1,7 @@
-import type { HubExport } from "./data";
+import type { HubExport, Profile } from "./data";
 import { addDays } from "./dates";
 import { personKey } from "./people";
+import type { SceneElement } from "./scene";
 
 type Status = HubExport["tasks"][number]["status"];
 
@@ -401,7 +402,156 @@ export function sampleHub(today: string, you: string): HubExport {
     ],
   ]);
 
+  // Each update moves the work on a little, ending at today's figure.
+  for (const [key, list] of [
+    ["deliverable", deliverables],
+    ["task", tasks],
+  ] as const) {
+    for (const item of list) {
+      const own = updates.filter((update) => update[key] === item.id);
+      for (const [index, update] of own.entries())
+        update.progress =
+          Math.round(((item.progress ?? 0) * (index + 1)) / own.length / 5) * 5;
+    }
+  }
+
+  const details: Record<string, Partial<HubExport["projects"][number]>> = {
+    flood: {
+      category: "Floods",
+      members: [arun, kofi, nadia, you],
+      donor: "Sample Climate Fund",
+      budget: "USD 240,000",
+      location: "Three river basins",
+      partners: ["River Authority", "Weather Office"],
+      consultants: ["Translation consultant"],
+      outputs: ["Alert dashboard in daily use", "Two trained district teams"],
+      impact:
+        "People living near the rivers get a warning at least two days before a flood.",
+      impactProgress: 10,
+    },
+    drought: {
+      category: "Drought",
+      members: [leena, tomas, you],
+      donor: "Green Futures Trust",
+      budget: "USD 120,000",
+      location: "Dry zone",
+      partners: ["Farm Advisory Service"],
+      outputs: ["Monthly bulletin"],
+      impact: "Farm advisers use the bulletin when they plan planting.",
+      impactProgress: 25,
+    },
+    school: {
+      category: "Training",
+      members: [leena, you],
+      donor: "Sample Climate Fund",
+      budget: "USD 60,000",
+      location: "Online",
+    },
+    wetland: {
+      category: "Mapping",
+      members: [kofi],
+      location: "North coast",
+      budget: "USD 80,000",
+    },
+    rain: { category: "Data", members: [kofi], location: "Whole country" },
+    insure: {
+      category: "Drought",
+      members: [arun],
+      donor: "Green Futures Trust",
+      partners: ["Sample Insurance Company"],
+    },
+  };
+  for (const project of projects) Object.assign(project, details[project.id]);
+  deliverables[2].budget = "USD 100,000";
+  deliverables[3].budget = "USD 40,000";
+  deliverables[7].budget = "USD 35,000";
+  const steps: Array<[string, string[]]> = [
+    ["d3", ["t1", "t2", "t4"]],
+    ["d5", ["t3"]],
+    ["d2", ["t5", "t6"]],
+    ["d8", ["t10"]],
+    ["d1", []],
+    ["d12", ["t11", "t13"]],
+    ["d11", ["t12"]],
+    ["d13", ["t14"]],
+  ];
+  for (const [deliverable, ids] of steps)
+    for (const task of tasks)
+      if (ids.includes(task.id)) task.deliverable = deliverable;
+  tasks[0].helpers = [arun];
+  tasks[1].helpers = [kofi, you];
+  tasks[6].helpers = [you];
+  meetings[11].body =
+    "We opened the dashboard on the big screen.\nThe orange and red are too close together.\nMaya asked for a legend next to the map.\nWe agreed to try new colours before the next meeting.";
+
+  const sessionInfo = (day: number) => ({
+    by: maya,
+    byEmail: "",
+    createdAt: `${at(day)}T05:00:00Z`,
+    updatedAt: `${at(day)}T06:00:00Z`,
+  });
+  const time = (
+    person: string,
+    title: string,
+    rows: Array<[string, number]>,
+  ): Profile => ({
+    person: personKey(person),
+    title,
+    time: rows.map(([project, percent]) =>
+      projects.some(({ id }) => id === project)
+        ? { project, label: "", percent }
+        : { project: "", label: project, percent },
+    ),
+    updatedAt: `${at(-7)}T05:00:00Z`,
+    updatedBy: person,
+  });
+
   return {
+    sessions: [
+      {
+        id: "s1",
+        title: "How do we reach people without a smartphone?",
+        project: "flood",
+        people: [maya, nadia, kofi, you],
+        ...sessionInfo(-6),
+      },
+      {
+        id: "s2",
+        title: "What should the next training cover?",
+        project: "school",
+        people: [nadia, leena],
+        ...sessionInfo(-24),
+      },
+    ],
+    profiles: [
+      time(you, "Researcher", [
+        ["flood", 40],
+        ["drought", 20],
+        ["school", 30],
+        ["Team support", 10],
+      ]),
+      time(maya, "Programme lead", [
+        ["flood", 50],
+        ["Management", 40],
+      ]),
+      time(arun, "Hydrologist", [
+        ["drought", 60],
+        ["flood", 30],
+        ["insure", 20],
+      ]),
+      time(nadia, "Training specialist", [
+        ["school", 70],
+        ["flood", 30],
+      ]),
+      time(tomas, "Remote sensing analyst", [
+        ["wetland", 40],
+        ["drought", 40],
+      ]),
+      time(leena, "Data scientist", [
+        ["drought", 60],
+        ["school", 40],
+      ]),
+    ],
     exportedOn: today,
     config: { team: { members: [you, maya, arun, nadia, tomas, leena, kofi] } },
     projects,
@@ -533,4 +683,64 @@ export function sampleHub(today: string, you: string): HubExport {
       by: you,
     })),
   };
+}
+
+/** What is drawn on the first sample brainstorm. */
+export function sampleScene(): SceneElement[] {
+  const notes: Array<[string, string, number, number]> = [
+    ["Voice calls in\nlocal languages\n\nNadia Rahman", "#ffe69a", 0, 0],
+    ["Loudspeakers at\ntemples and schools\n\nKofi Mensah", "#cdeedd", 230, 0],
+    ["One volunteer per street\n\nMaya Fernando", "#f9d5f0", 460, 0],
+    ["Who pays for the calls?\n\nLeena Joshi", "#c3edf7", 115, 230],
+  ];
+  return notes.flatMap(([text, color, x, y], index) => {
+    const base = {
+      version: 1,
+      versionNonce: 1,
+      updated: 1,
+      isDeleted: false,
+      width: 200,
+      height: 150,
+      opacity: 100,
+      angle: 0,
+      groupIds: [],
+    };
+    return [
+      {
+        ...base,
+        id: `paper-${index}`,
+        type: "rectangle" as const,
+        index: `a${index * 2}`,
+        x,
+        y,
+        backgroundColor: color,
+        strokeColor: "transparent",
+        fillStyle: "solid",
+        roughness: 0,
+        roundness: { type: 3 },
+        boundElements: [{ id: `words-${index}`, type: "text" }],
+      },
+      {
+        ...base,
+        id: `words-${index}`,
+        type: "text" as const,
+        index: `a${index * 2 + 1}`,
+        x: x + 5,
+        y: y + 25,
+        width: 190,
+        height: 100,
+        text,
+        originalText: text,
+        fontSize: 16,
+        fontFamily: 6,
+        lineHeight: 1.25,
+        textAlign: "center",
+        verticalAlign: "middle",
+        strokeColor: "#14282a",
+        backgroundColor: "transparent",
+        containerId: `paper-${index}`,
+        autoResize: true,
+      },
+    ];
+  });
 }

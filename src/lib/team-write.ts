@@ -10,7 +10,7 @@ import type { Actor } from "@/lib/work";
 
 const AI_RUNS_PER_DAY = 30;
 
-async function get<T>(SK: string, PK = "DATA"): Promise<T | undefined> {
+export async function get<T>(SK: string, PK = "DATA"): Promise<T | undefined> {
   const result = await dynamo.send(
     new GetCommand({
       TableName: dynamoTable,
@@ -21,7 +21,7 @@ async function get<T>(SK: string, PK = "DATA"): Promise<T | undefined> {
   return result.Item?.data ?? undefined;
 }
 
-const put = (sk: string, data: unknown) =>
+export const put = (sk: string, data: unknown) =>
   dynamo.send(
     new PutCommand({
       TableName: dynamoTable,
@@ -34,7 +34,7 @@ const put = (sk: string, data: unknown) =>
  * changed it in between, so people working together never undo each other.
  * The hub's AWS user may read and put items but not update or delete them.
  */
-async function change<T>(
+export async function change<T>(
   SK: string,
   edit: (before: T | undefined) => T | null,
   PK = "DATA",

@@ -3,6 +3,17 @@
 import { createContext, useContext } from "react";
 import { saveAvatarAction } from "@/app/profile-actions";
 import {
+  draftNoteAction,
+  readNoteAction,
+  removeRecordAction,
+  saveDeliverableAction,
+  saveNoteAction,
+  saveProfileAction,
+  saveProjectAction,
+  saveSessionAction,
+  saveTaskAction,
+} from "@/app/record-actions";
+import {
   likeIdeaAction,
   moveIdeaAction,
   removeEventAction,
@@ -12,6 +23,7 @@ import {
   summariseAction,
 } from "@/app/team-actions";
 import { saveWorkAction } from "@/app/work-actions";
+import type { Scene, SceneElement } from "@/lib/scene";
 import type { WorkFile } from "@/lib/work";
 
 async function upload(file: File): Promise<WorkFile> {
@@ -32,6 +44,23 @@ async function upload(file: File): Promise<WorkFile> {
   return { name: file.name, key };
 }
 
+/** Sends changes to a drawing. Null means nothing new since `rev`. */
+async function syncBoard(
+  id: string,
+  rev: number,
+  elements: readonly SceneElement[],
+): Promise<Scene | null> {
+  const response = await fetch(`/api/boards/${encodeURIComponent(id)}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ rev, elements }),
+  });
+  if (response.status === 204) return null;
+  if (!response.ok)
+    throw new Error(response.status === 413 ? "too_large" : "sync_failed");
+  return response.json();
+}
+
 const live = {
   /** True on the sample page, where nothing is stored. */
   sample: false,
@@ -45,6 +74,16 @@ const live = {
   moveIdea: moveIdeaAction,
   likeIdea: likeIdeaAction,
   summarise: summariseAction,
+  saveProject: saveProjectAction,
+  saveDeliverable: saveDeliverableAction,
+  saveTask: saveTaskAction,
+  saveNote: saveNoteAction,
+  readNote: readNoteAction,
+  draftNote: draftNoteAction,
+  saveProfile: saveProfileAction,
+  saveSession: saveSessionAction,
+  removeRecord: removeRecordAction,
+  syncBoard,
   upload,
 };
 export type HubActions = typeof live;

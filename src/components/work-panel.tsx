@@ -1,14 +1,19 @@
 "use client";
 
-import { Paperclip, X } from "lucide-react";
+import { Paperclip, Pencil, X } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Avatar } from "@/components/avatar";
+import { fileHref } from "@/components/files";
 import { useHubActions } from "@/components/hub-actions";
+import { DeliverableForm, TaskForm } from "@/components/record-forms";
+import type { HubExport } from "@/lib/data";
+import { managesTask } from "@/lib/records";
 import {
   type Actor,
   canApprove,
   canEdit,
   checkMove,
+  editsProject,
   isOwner,
   type Stage,
   stageLabel,
@@ -23,21 +28,18 @@ const prompts: Partial<Record<Stage, string>> = {
   review: "What did you finish?",
 };
 
-const fileHref = (file: WorkFile) =>
-  file.key
-    ? `/api/files/download?key=${encodeURIComponent(file.key)}`
-    : file.url?.startsWith("https://")
-      ? file.url
-      : undefined;
-
 export function WorkPanel({
   item,
+  data,
   actor,
   wantedStage,
+  onOpenProject,
   onClose,
 }: {
   item: WorkItem;
+  data: HubExport;
   actor: Actor;
+  onOpenProject: (id: string) => void;
   /** Set when a card was dropped somewhere that needs a note first. */
   wantedStage?: Stage;
   onClose: () => void;
@@ -56,6 +58,19 @@ export function WorkPanel({
     null,
   );
   const [saving, startSaving] = useTransition();
+  const [editing, setEditing] = useState(false);
+  const task =
+    item.kind === "task"
+      ? data.tasks.find((record) => record.id === item.id)
+      : undefined;
+  const deliverable =
+    item.kind === "deliverable"
+      ? data.deliverables.find((record) => record.id === item.id)
+      : undefined;
+  const managed = task
+    ? managesTask(task, item.project, actor)
+    : Boolean(item.project && editsProject(item.project, actor));
+  const team = data.config.team.members;
 
   useEffect(() => {
     dialog.current?.showModal();
@@ -115,7 +130,10 @@ export function WorkPanel({
   };
 
   const close = () => {
-    if (unsaved && !window.confirm("Close without saving your changes?"))
+    if (
+      (unsaved || editing) &&
+      !window.confirm("Close without saving your changes?")
+    )
       return;
     onClose();
   };
@@ -133,8 +151,22 @@ export function WorkPanel({
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-[var(--accent)]">
-            {item.kind === "task" ? "Task" : "Deliverable"}
-            {item.project ? ` · ${item.project.name}` : ""}
+            {item.kind === "task" ? "Task" : item.type || "Deliverable"}
+            {item.project ? (
+              <>
+                {" · "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (item.project) onOpenProject(item.project.id);
+                  }}
+                  className="cursor-pointer underline underline-offset-4"
+                >
+                  {item.project.name}
+                </button>
+              </>
+            ) : null}
+            {item.deliverable ? ` · ${item.deliverable.title}` : ""}
           </p>
           <h2
             id="work-title"
@@ -144,8 +176,14 @@ export function WorkPanel({
           </h2>
           <p className="mt-3 flex items-center gap-2 text-sm text-[var(--muted)]">
             <Avatar name={item.owner} size={28} />
-            {item.owner || "No owner yet"} · Due {item.due || "Not set"} ·{" "}
-            {item.progress}%
+            <span>
+              {item.owner || "No owner yet"}
+              {item.helpers.length ? ` with ${item.helpers.join(", ")}` : ""} ·
+              Due {item.due || "Not set"} · {item.progress}%
+              {item.kind === "deliverable"
+                ? ` · Budget ${item.budget || "not set"}`
+                : ""}
+            </span>
           </p>
         </div>
         <button
@@ -157,6 +195,42 @@ export function WorkPanel({
           <X size={20} aria-hidden="true" />
         </button>
       </div>
+
+      {editing ? (
+        <section
+          aria-label="Edit details"
+          className="mt-5 rounded-2xl bg-[var(--sunk)] p-4"
+        >
+          {task ? (
+            <TaskForm
+              task={task}
+              projects={data.projects}
+              deliverables={data.deliverables}
+              team={team}
+              onSaved={() => setEditing(false)}
+              onCancel={() => setEditing(false)}
+              onDeleted={onClose}
+            />
+          ) : deliverable ? (
+            <DeliverableForm
+              deliverable={deliverable}
+              team={team}
+              onSaved={() => setEditing(false)}
+              onCancel={() => setEditing(false)}
+              onDeleted={onClose}
+            />
+          ) : null}
+        </section>
+      ) : managed ? (
+        <button
+          type="button"
+          onClick={() => setEditing(true)}
+          className="button mt-4 mr-3 inline-flex items-center gap-2 bg-[var(--sunk)]"
+        >
+          <Pencil size={15} aria-hidden="true" />
+          Edit title, people, date
+        </button>
+      ) : null}
 
       {item.owner || item.stage === "done" ? null : (
         <button
@@ -399,7 +473,7 @@ export function WorkPanel({
         <h3 className="heading text-2xl font-semibold">History</h3>
         {item.updates.length ? (
           <ol className="mt-3 space-y-5">
-            {item.updates.map((update) => (
+            {item.updates.map((update, index) => (
               <li key={update.id} className="flex gap-3 text-sm">
                 <Avatar name={update.by} size={32} />
                 <div className="min-w-0">
@@ -409,6 +483,10 @@ export function WorkPanel({
                     </strong>{" "}
                     · {update.date}
                     {update.status ? ` · ${update.status}` : ""}
+                    {update.progress !==
+                    (item.updates[index + 1]?.progress ?? 0)
+                      ? ` · Progress ${update.progress}%`
+                      : ""}
                   </p>
                   {update.note ? (
                     <p className="mt-1 whitespace-pre-wrap break-words text-base">

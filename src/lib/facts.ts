@@ -1,7 +1,7 @@
 import type { HubExport, TeamEvent } from "./data";
 import { addDays } from "./dates";
 import { samePerson } from "./people";
-import { stageLabel, type WorkItem, workItems } from "./work";
+import { stageLabel, type WorkItem, workItems, worksOn } from "./work";
 
 const UPDATES = 12;
 const NOTES = 5;
@@ -10,6 +10,8 @@ const workLine = (item: WorkItem, today: string) =>
   [
     `- ${item.kind}: ${item.title}`,
     `owner ${item.owner || "not set"}`,
+    item.helpers.length ? `with ${item.helpers.join(", ")}` : "",
+    item.deliverable ? `part of ${item.deliverable.title}` : "",
     `status ${stageLabel(item.stage)}`,
     `${item.progress}%`,
     `due ${item.due || "not set"}${item.due && item.due < today && item.stage !== "done" ? " (overdue)" : ""}`,
@@ -92,7 +94,7 @@ export function personFacts(
   );
   if (!person) return null;
   const all = workItems(data);
-  const items = all.filter((item) => samePerson(item.owner, person));
+  const items = all.filter((item) => worksOn(item, person));
   return [
     `Today: ${today}`,
     `Team member: ${person}`,
