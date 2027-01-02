@@ -280,6 +280,73 @@ input {
   animation: fade-out 0.16s ease-in forwards;
 }
 
+/* Short messages that slide in at the top right. */
+.toasts {
+  position: fixed;
+  inset: 5.25rem 1rem auto auto;
+  display: grid;
+  width: min(23rem, calc(100vw - 2rem));
+  margin: 0;
+  gap: 0.75rem;
+  border: 0;
+  overflow: visible;
+  background: none;
+  color: var(--text);
+  pointer-events: none;
+}
+
+.toast {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  padding: 0.75rem;
+  box-shadow: var(--shadow-lift);
+  pointer-events: auto;
+  animation: toast-in 0.45s var(--ease-out-soft) backwards;
+}
+
+.toast-leaving {
+  animation: toast-out 0.22s ease-in forwards;
+}
+
+.toast-time {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  transform-origin: left;
+  animation: run-out 5s linear forwards;
+}
+
+.toast:hover .toast-time,
+.toast:focus-within .toast-time {
+  animation-play-state: paused;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(100% + 1rem));
+  }
+}
+
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translateX(calc(100% + 1rem));
+  }
+}
+
+@keyframes run-out {
+  to {
+    transform: scaleX(0);
+  }
+}
+
 @keyframes rise {
   from {
     opacity: 0;
@@ -345,6 +412,16 @@ input {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* Still timed by their animations, but without the slide. */
+  .toast,
+  .toast-leaving {
+    animation-duration: 1ms;
+  }
+
+  .toast-time {
+    opacity: 0;
+  }
+
   .water::before,
   .bob,
   .pop,

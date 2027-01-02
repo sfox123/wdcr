@@ -3,11 +3,12 @@
 import { Paperclip, Pencil, X } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Avatar } from "@/components/avatar";
+import { askToClose } from "@/components/feedback";
 import { fileHref } from "@/components/files";
 import { useHubActions } from "@/components/hub-actions";
 import { Name, useShortName } from "@/components/names";
 import { DeliverableForm, TaskForm } from "@/components/record-forms";
-import { closeDialog } from "@/lib/close-dialog";
+import { closeDialog, onEscape } from "@/lib/close-dialog";
 import type { HubExport } from "@/lib/data";
 import { tooLarge, uploadHint } from "@/lib/files";
 import { managesTask } from "@/lib/records";
@@ -145,12 +146,8 @@ export function WorkPanel({
     });
   };
 
-  const close = () => {
-    if (
-      (unsaved || editing) &&
-      !window.confirm("Close without saving your changes?")
-    )
-      return;
+  const close = async () => {
+    if ((unsaved || editing) && !(await askToClose())) return;
     closeDialog(dialog.current, onClose);
   };
 
@@ -158,6 +155,7 @@ export function WorkPanel({
     <dialog
       ref={dialog}
       aria-labelledby="work-title"
+      onKeyDown={onEscape(close)}
       onCancel={(event) => {
         event.preventDefault();
         close();

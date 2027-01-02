@@ -3,6 +3,7 @@
 import { FileText, Mic, Paperclip, Plus, Sparkles } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
 import { Dialog } from "@/components/dialog";
+import { ask } from "@/components/feedback";
 import { fileHref } from "@/components/files";
 import { FormEnd, SelectField, TextField } from "@/components/form-fields";
 import { useHubActions } from "@/components/hub-actions";
@@ -136,8 +137,15 @@ export function Notes({
           </button>
           <button
             type="button"
-            onClick={() => {
-              if (!window.confirm("Delete this meeting text for good?")) return;
+            onClick={async () => {
+              const sure = await ask({
+                title: "Discard this meeting text?",
+                text: "It is only on this device, so it cannot be brought back.",
+                yes: "Discard",
+                no: "Keep it",
+                danger: true,
+              });
+              if (!sure) return;
               clearMeetingDraft();
               setDraft(null);
             }}

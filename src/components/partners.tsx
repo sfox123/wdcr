@@ -269,7 +269,7 @@ function PartnerDialog({
     <Dialog
       title={id ? "Edit partner" : "Add a partner"}
       wide
-      guard
+      guard="touched"
       onClose={onClose}
     >
       <form

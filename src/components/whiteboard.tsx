@@ -27,6 +27,7 @@ import {
 import { Avatar } from "@/components/avatar";
 import { Dialog } from "@/components/dialog";
 import { Dictate } from "@/components/dictate";
+import { askToDelete, notify } from "@/components/feedback";
 import { useHubActions } from "@/components/hub-actions";
 import { Name } from "@/components/names";
 import type { Idea } from "@/lib/data";
@@ -61,7 +62,6 @@ export function Whiteboard({
 }) {
   const { moveIdea, likeIdea } = useHubActions();
   const [editing, setEditing] = useState<Idea | "new" | null>(null);
-  const [message, setMessage] = useState("");
   const [shown, change] = useOptimistic(
     ideas,
     (current, next: Partial<Idea> & { id: string }) =>
@@ -85,7 +85,7 @@ export function Whiteboard({
     startTransition(async () => {
       change(next);
       const ok = await work().catch(() => false);
-      setMessage(ok ? "" : "That did not save. Refresh and try again.");
+      if (!ok) notify("That did not save. Refresh and try again.", "error");
     });
 
   return (
@@ -103,9 +103,6 @@ export function Whiteboard({
           Drag notes to group them. Everyone on the team sees this board.
         </p>
       </div>
-      <p role="status" className="mt-2 text-sm text-[var(--critical)]">
-        {message}
-      </p>
       <DndContext
         sensors={sensors}
         onDragEnd={({ active, delta }) => {
@@ -285,14 +282,20 @@ function IdeaDialog({
   const words = useRef<HTMLTextAreaElement>(null);
   const [message, setMessage] = useState("");
   const [saving, startSaving] = useTransition();
-  const finish = (work: () => Promise<boolean>) =>
+  const finish = (work: () => Promise<boolean>, done: string) =>
     startSaving(async () => {
-      if (await work().catch(() => false)) onClose();
-      else setMessage("That did not save. Please try again.");
+      if (await work().catch(() => false)) {
+        onClose();
+        notify(done);
+      } else setMessage("That did not save. Please try again.");
     });
 
   return (
-    <Dialog title={idea ? "Edit idea" : "Add an idea"} onClose={onClose}>
+    <Dialog
+      title={idea ? "Edit idea" : "Add an idea"}
+      guard="touched"
+      onClose={onClose}
+    >
       <form
         className="mt-4 grid gap-4 text-sm font-semibold"
         onSubmit={(event) => {
@@ -306,7 +309,11 @@ function IdeaDialog({
             y: idea?.y ?? place.y,
           });
           if (!parsed.success) setMessage("Write your idea first.");
-          else finish(() => saveIdea(parsed.data));
+          else
+            finish(
+              () => saveIdea(parsed.data),
+              idea ? "Idea saved." : "Idea added.",
+            );
         }}
       >
         <label>
@@ -363,9 +370,9 @@ function IdeaDialog({
             <button
               type="button"
               disabled={saving}
-              onClick={() => {
-                if (window.confirm("Delete this idea?"))
-                  finish(() => removeIdea(idea.id));
+              onClick={async () => {
+                if (await askToDelete("this idea"))
+                  finish(() => removeIdea(idea.id), "Idea deleted.");
               }}
               className="button text-[var(--critical)]"
             >

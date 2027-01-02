@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { askToDelete, notify } from "@/components/feedback";
 import {
   ChoiceField,
   FormEnd,
@@ -33,23 +34,25 @@ export function useSave(onSaved: (id: string) => void) {
   const { removeRecord } = useHubActions();
   const [message, setMessage] = useState("");
   const [saving, start] = useTransition();
-  const save = (work: () => Promise<Saved>, then = onSaved) =>
+  const save = (work: () => Promise<Saved>, then = onSaved, done = "Saved.") =>
     start(async () => {
       setMessage("");
       const saved = await work().catch(
         (): Saved => ({ ok: false, error: "failed" }),
       );
-      if (saved.ok) then(saved.id);
-      else setMessage(recordErrors[saved.error]);
+      if (saved.ok) {
+        then(saved.id);
+        notify(done);
+      } else setMessage(recordErrors[saved.error]);
     });
-  const remove = (
+  const remove = async (
     kind: RecordKind,
     id: string,
     name: string,
     then: () => void,
   ) => {
-    if (window.confirm(`Delete “${name}”?`))
-      save(() => removeRecord({ kind, id }), then);
+    if (await askToDelete(`“${name}”`))
+      save(() => removeRecord({ kind, id }), then, `Deleted “${name}”.`);
   };
   return { save, remove, saving, message, setMessage };
 }

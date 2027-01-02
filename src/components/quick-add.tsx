@@ -49,7 +49,7 @@ export function QuickAdd({
   const team = data.config.team.members;
   const { projects, deliverables } = data;
   return (
-    <Dialog title="Quick add" wide guard onClose={onClose}>
+    <Dialog title="Quick add" wide guard="touched" onClose={onClose}>
       <fieldset className="mt-4 flex flex-wrap gap-2">
         <legend className="sr-only">What to add</legend>
         {tabs.map((name) => (

@@ -24,8 +24,9 @@ import {
   MessageCircle,
   Plus,
 } from "lucide-react";
-import { startTransition, useEffect, useOptimistic, useState } from "react";
+import { startTransition, useOptimistic, useState } from "react";
 import { Avatar } from "@/components/avatar";
+import { notify } from "@/components/feedback";
 import { useHubActions } from "@/components/hub-actions";
 import { Name } from "@/components/names";
 import { relativeDay } from "@/lib/dates";
@@ -84,12 +85,6 @@ export function Board({
   const { saveWork } = useHubActions();
   const [mineOnly, setMineOnly] = useState(false);
   const [projectId, setProjectId] = useState("");
-  const [message, setMessage] = useState("");
-  useEffect(() => {
-    if (!message) return;
-    const timer = setTimeout(() => setMessage(""), 6000);
-    return () => clearTimeout(timer);
-  }, [message]);
   const [draggingKey, setDraggingKey] = useState<string | null>(null);
   const [shown, moveNow] = useOptimistic(
     items,
@@ -128,7 +123,6 @@ export function Board({
     const item = items.find((candidate) => candidate.key === active.id);
     const stage = over?.id as Stage | undefined;
     if (!item || !stage || stage === item.stage) return;
-    setMessage("");
 
     const error = checkMove(item, stage, actor, { note: "", hasFile: false });
     if (error && needsInput(error)) {
@@ -136,7 +130,7 @@ export function Board({
       return;
     }
     if (error) {
-      setMessage(workErrors[error]);
+      notify(workErrors[error], "error");
       return;
     }
     startTransition(async () => {
@@ -146,11 +140,8 @@ export function Board({
         id: item.id,
         stage,
       }).catch(() => ({ ok: false, error: "failed" }) as const);
-      setMessage(
-        result.ok
-          ? `Moved “${item.title}” to ${stageLabel(stage)}.`
-          : workErrors[result.error],
-      );
+      if (result.ok) notify(`Moved “${item.title}” to ${stageLabel(stage)}.`);
+      else notify(workErrors[result.error], "error");
     });
   };
 
@@ -202,16 +193,6 @@ export function Board({
       </div>
       <p className="mt-3 text-sm text-[var(--muted)]">
         Drag a card to move it, or click it to add notes, files and updates.
-      </p>
-      <p
-        role="status"
-        className={
-          message
-            ? "pop pointer-events-none fixed inset-x-4 bottom-5 z-10 mx-auto w-fit rounded-full bg-[var(--ink)] px-5 py-3 font-semibold text-white shadow-xl ring-1 ring-white/30"
-            : ""
-        }
-      >
-        {message}
       </p>
 
       <DndContext

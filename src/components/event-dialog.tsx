@@ -4,6 +4,7 @@ import { ExternalLink } from "lucide-react";
 import { useState, useTransition } from "react";
 import { Avatar } from "@/components/avatar";
 import { Dialog } from "@/components/dialog";
+import { askToDelete, notify } from "@/components/feedback";
 import { useHubActions } from "@/components/hub-actions";
 import { Name, useShortName } from "@/components/names";
 import type { HubExport, TeamEvent } from "@/lib/data";
@@ -121,14 +122,20 @@ function EventForm({
   const [message, setMessage] = useState("");
   const [saving, startSaving] = useTransition();
 
-  const finish = (work: () => Promise<boolean>) =>
+  const finish = (work: () => Promise<boolean>, done: string) =>
     startSaving(async () => {
-      if (await work().catch(() => false)) onClose();
-      else setMessage("That did not save. Please try again.");
+      if (await work().catch(() => false)) {
+        onClose();
+        notify(done);
+      } else setMessage("That did not save. Please try again.");
     });
 
   return (
-    <Dialog title={event ? "Edit event" : "Add an event"} onClose={onClose}>
+    <Dialog
+      title={event ? "Edit event" : "Add an event"}
+      guard="touched"
+      onClose={onClose}
+    >
       <form
         className="mt-4 grid gap-4 text-sm font-semibold"
         onSubmit={(submit) => {
@@ -154,7 +161,10 @@ function EventForm({
             );
             return;
           }
-          finish(() => saveEvent(parsed.data));
+          finish(
+            () => saveEvent(parsed.data),
+            event ? "Event saved." : "Event added.",
+          );
         }}
       >
         <label>
@@ -287,9 +297,12 @@ function EventForm({
             <button
               type="button"
               disabled={saving}
-              onClick={() => {
-                if (window.confirm(`Delete “${event.title}”?`))
-                  finish(() => removeEvent(event.id));
+              onClick={async () => {
+                if (await askToDelete(`“${event.title}”`))
+                  finish(
+                    () => removeEvent(event.id),
+                    `Deleted “${event.title}”.`,
+                  );
               }}
               className="button text-[var(--critical)]"
             >

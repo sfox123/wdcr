@@ -2,7 +2,8 @@
 
 import { X } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
-import { closeDialog } from "@/lib/close-dialog";
+import { askToClose } from "@/components/feedback";
+import { closeDialog, onEscape } from "@/lib/close-dialog";
 
 /** A centred window that closes with Escape or the close button. */
 export function Dialog({
@@ -15,22 +16,30 @@ export function Dialog({
   title: ReactNode;
   onClose: () => void;
   wide?: boolean;
-  /** Asks before closing, for forms with unsaved input. */
-  guard?: boolean;
+  /**
+   * Asks before closing, for forms with unsaved input. "touched" asks only
+   * once something in the window was typed, picked or pressed.
+   */
+  guard?: boolean | "touched";
   children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
-  const close = () => {
-    if (!guard || window.confirm("Close without saving your changes?"))
-      closeDialog(dialog.current, onClose);
+  const touched = useRef(false);
+  const touch = () => {
+    touched.current = true;
+  };
+  const close = async () => {
+    const unsaved = guard === "touched" ? touched.current : guard;
+    if (!unsaved || (await askToClose())) closeDialog(dialog.current, onClose);
   };
   return (
     <dialog
       ref={dialog}
       aria-labelledby="dialog-title"
+      onKeyDown={onEscape(close)}
       onClose={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -58,7 +67,13 @@ export function Dialog({
           <X size={20} aria-hidden="true" />
         </button>
       </div>
-      <div className="relative min-h-0 overflow-y-auto overscroll-contain p-6">
+      <div
+        onInput={touch}
+        onClickCapture={(event) => {
+          if ((event.target as Element).closest("button")) touch();
+        }}
+        className="relative min-h-0 overflow-y-auto overscroll-contain p-6"
+      >
         {children}
       </div>
     </dialog>

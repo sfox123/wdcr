@@ -723,6 +723,8 @@ After each migration, run `supabase gen types typescript` into `src/lib/database
 
 **Built rule (31 Dec 2026, asked for by the group leader):** finished work goes to the project lead. The lead or co-lead approves or returns it. When the lead is outside the team and there is a co-lead, the co-lead approves. An admin approves only when the project has nobody who can. Work with no project is approved by whoever created it or an admin. Only the lead, the co-lead or an admin can change who leads a project, so nobody can make themselves the approver of their own work.
 
+Never use the browser's own alert or confirm boxes: `ask()` opens a question window and `notify()` slides in a short message, both in `feedback.tsx`.
+
 Translate database errors into plain sentences: `not_allowed`, `checklist_incomplete`, `file_required`, `comment_required`, `not_in_review`, `cycle_closed`, `already_sent`, `bad_status`.
 
 ---

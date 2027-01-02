@@ -263,7 +263,7 @@ function ArticleDialog({
     <Dialog
       title={article ? "Edit article" : "Add an article"}
       wide
-      guard
+      guard="touched"
       onClose={onClose}
     >
       <form

@@ -395,7 +395,7 @@ export function ProjectPage({
       {adding ? (
         <Dialog
           title={adding.kind === "task" ? "Add a task" : "Add a deliverable"}
-          guard
+          guard="touched"
           onClose={() => setAdding(null)}
         >
           <div className="mt-4">

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { Face, useAvatarSeed } from "@/components/avatar";
 import { useHubActions } from "@/components/hub-actions";
 import { randomSeed } from "@/lib/avatar";
-import { closeDialog } from "@/lib/close-dialog";
+import { closeDialog, onEscape } from "@/lib/close-dialog";
 
 const randomFaces = () =>
   Array.from({ length: 11 }, (_, index) =>
@@ -44,6 +44,7 @@ export function ProfileDialog({
     <dialog
       ref={dialog}
       aria-labelledby="profile-name"
+      onKeyDown={onEscape(() => closeDialog(dialog.current, onClose))}
       onClose={onClose}
       onCancel={(event) => {
         event.preventDefault();

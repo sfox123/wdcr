@@ -3,6 +3,7 @@
 import { Mic, Pause, Play, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Dialog } from "@/components/dialog";
+import { ask } from "@/components/feedback";
 import { SelectField, TextField } from "@/components/form-fields";
 import { useHubActions } from "@/components/hub-actions";
 import type { Project } from "@/lib/records";
@@ -277,11 +278,14 @@ export function useMeeting(onFinish: (draft: MeetingDraft) => void) {
           "recording",
         );
       } catch (error) {
-        window.alert(
-          error instanceof Error && error.message === "too_large"
-            ? "The sound recording is over 25 MB, so it was not kept. The written text is safe and opens next."
-            : "The audio did not upload. The written text is safe and opens next.",
-        );
+        await ask({
+          title: "The sound was not kept",
+          text:
+            error instanceof Error && error.message === "too_large"
+              ? "The sound recording is over 25 MB. The written text is safe and opens next."
+              : "The audio did not upload. The written text is safe and opens next.",
+          yes: "Open the text",
+        });
       }
     }
     recorder.current = null;

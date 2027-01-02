@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { Avatar } from "@/components/avatar";
 import { Dialog } from "@/components/dialog";
 import type { SaveState } from "@/components/drawing";
+import { ask } from "@/components/feedback";
 import { FormEnd, SelectField, TextField } from "@/components/form-fields";
 import { useHubActions } from "@/components/hub-actions";
 import { useSave } from "@/components/record-forms";
@@ -235,7 +236,12 @@ export function SessionPage({
             setLeaving(false);
             if (
               saved ||
-              window.confirm("The last changes are not saved. Leave anyway?")
+              (await ask({
+                title: "Leave without saving?",
+                text: "The last changes to this board are not saved yet.",
+                yes: "Leave anyway",
+                no: "Stay here",
+              }))
             )
               onClose();
           }}

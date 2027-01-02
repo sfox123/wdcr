@@ -190,7 +190,12 @@ export function Projects({
       )}
 
       {adding ? (
-        <Dialog title="New project" wide guard onClose={() => setAdding(false)}>
+        <Dialog
+          title="New project"
+          wide
+          guard="touched"
+          onClose={() => setAdding(false)}
+        >
           <div>
             <ProjectForm
               projects={data.projects}
