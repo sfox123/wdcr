@@ -39,12 +39,12 @@ export function Dialog({
         event.preventDefault();
         close();
       }}
-      className={`m-auto w-[calc(100%-2rem)] ${wide ? "max-w-3xl" : "max-w-lg"} rounded-3xl bg-[var(--surface)] p-6 text-[var(--text)] backdrop:bg-black/40`}
+      className={`m-auto w-[calc(100%-2rem)] ${wide ? "max-w-3xl" : "max-w-lg"} rounded-3xl bg-[var(--surface)] px-6 pb-6 text-[var(--text)] backdrop:bg-black/40`}
     >
-      <div className="flex items-start justify-between gap-4">
+      <div className="sticky top-0 z-10 -mx-6 mb-6 flex items-center justify-between gap-4 bg-[var(--field)] px-6 py-4 text-white">
         <h2
           id="dialog-title"
-          className="heading min-w-0 break-words pt-2 text-xl font-semibold"
+          className="heading min-w-0 break-words text-xl font-semibold"
         >
           {title}
         </h2>
@@ -52,7 +52,7 @@ export function Dialog({
           type="button"
           aria-label="Close"
           onClick={close}
-          className="icon-button shrink-0"
+          className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white/15 focus-visible:outline-white!"
         >
           <X size={20} aria-hidden="true" />
         </button>

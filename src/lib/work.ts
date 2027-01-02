@@ -232,9 +232,15 @@ export function leadsProject(
 ): boolean {
   return Boolean(
     project &&
-      (samePerson(leadOf(project), actor.name) ||
+      ((!project.leadOutside && samePerson(leadOf(project), actor.name)) ||
+        samePerson(project.coLead, actor.name) ||
         sameEmail(project.creatorEmail ?? "", actor.email)),
   );
+}
+
+/** Who approves a project's work: the lead, or the co-lead for an outside lead. */
+export function approverOf(project: Project): string {
+  return (project.leadOutside ? "" : leadOf(project)) || project.coLead || "";
 }
 
 /** Details can be filled in by the whole project team, not just the lead. */
@@ -254,17 +260,21 @@ export function canEdit(item: WorkItem, actor: Actor): boolean {
 }
 
 export function canApprove(item: WorkItem, actor: Actor): boolean {
+  if (!item.project)
+    return actor.isAdmin || sameEmail(item.creatorEmail, actor.email);
+  const approver = approverOf(item.project);
+  if (!approver) return actor.isAdmin;
   return (
-    actor.isAdmin ||
-    leads(item, actor) ||
-    (!item.project && sameEmail(item.creatorEmail, actor.email))
+    samePerson(approver, actor.name) ||
+    // Lets a second person check the lead's own work.
+    (worksOn(item, approver) && samePerson(item.project.coLead, actor.name))
   );
 }
 
 export const workErrors = {
   not_allowed:
     "Only the owner, the project lead or an administrator can change this.",
-  approve_not_allowed: "Only the project lead or an administrator can approve.",
+  approve_not_allowed: "The project lead approves this.",
   submit_first: "Submit it for approval first. It is done once approved.",
   note_required: "Add a short note about what you finished, then submit.",
   file_required: "Attach a file or link to the finished work, then submit.",

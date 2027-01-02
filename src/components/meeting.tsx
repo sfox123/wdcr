@@ -6,40 +6,8 @@ import { Dialog } from "@/components/dialog";
 import { SelectField, TextField } from "@/components/form-fields";
 import { useHubActions } from "@/components/hub-actions";
 import type { Project } from "@/lib/records";
+import { languages, type Recogniser, speech } from "@/lib/speech";
 import type { WorkFile } from "@/lib/work";
-
-type SpeechResult = {
-  resultIndex: number;
-  results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }>;
-};
-type Recogniser = {
-  continuous: boolean;
-  interimResults: boolean;
-  lang: string;
-  start: () => void;
-  stop: () => void;
-  abort: () => void;
-  onresult: ((event: SpeechResult) => void) | null;
-  onerror: ((event: { error: string }) => void) | null;
-  onend: (() => void) | null;
-};
-
-function speech(): (new () => Recogniser) | undefined {
-  const browser = window as unknown as Record<
-    "SpeechRecognition" | "webkitSpeechRecognition",
-    (new () => Recogniser) | undefined
-  >;
-  return browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
-}
-
-const languages = [
-  { value: "en-IN", label: "English (South Asia)" },
-  { value: "en-US", label: "English (US)" },
-  { value: "en-GB", label: "English (UK)" },
-  { value: "ta-IN", label: "Tamil" },
-  { value: "si-LK", label: "Sinhala" },
-  { value: "hi-IN", label: "Hindi" },
-];
 
 export type MeetingDraft = {
   title: string;
@@ -68,6 +36,9 @@ export function readMeetingDraft(): MeetingDraft | null {
   }
 }
 
+/** After this long without a word, something is probably wrong. */
+const SILENCE = 12_000;
+
 type Live = MeetingDraft & { paused: boolean; saving: boolean };
 
 /**
@@ -80,6 +51,8 @@ export function useMeeting(onFinish: (draft: MeetingDraft) => void) {
   const [interim, setInterim] = useState("");
   const [seconds, setSeconds] = useState(0);
   const [problem, setProblem] = useState("");
+  /** True when nothing has been heard for a while. */
+  const [silent, setSilent] = useState(false);
   const recogniser = useRef<Recogniser | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
@@ -89,12 +62,25 @@ export function useMeeting(onFinish: (draft: MeetingDraft) => void) {
     listening: boolean;
     quickEnds: number;
     startedAt: number;
-  }>({ draft: null, listening: false, quickEnds: 0, startedAt: 0 });
+    /** Words the speech service has not confirmed yet. */
+    unfinished: string;
+    heardAt: number;
+  }>({
+    draft: null,
+    listening: false,
+    quickEnds: 0,
+    startedAt: 0,
+    unfinished: "",
+    heardAt: 0,
+  });
 
   const running = Boolean(live && !live.paused && !live.saving);
   useEffect(() => {
     if (!running) return;
-    const timer = setInterval(() => setSeconds((value) => value + 1), 1000);
+    const timer = setInterval(() => {
+      setSeconds((value) => value + 1);
+      setSilent(Date.now() - now.current.heardAt > SILENCE);
+    }, 1000);
     // Keeps a phone or laptop screen on, where the browser allows it.
     let lock: { release: () => Promise<void> } | undefined;
     navigator.wakeLock
@@ -127,6 +113,22 @@ export function useMeeting(onFinish: (draft: MeetingDraft) => void) {
     [],
   );
 
+  const write = (heard: string) => {
+    const { draft } = now.current;
+    if (!heard || !draft) return;
+    const text = draft.text + heard;
+    now.current.draft = { ...draft, text };
+    store(now.current.draft);
+    setLive((current) => current && { ...current, text });
+  };
+  /** Keeps words that were still being worked out when listening stopped. */
+  const keepUnfinished = () => {
+    const words = now.current.unfinished;
+    now.current.unfinished = "";
+    setInterim("");
+    if (words) write(`${words}\n`);
+  };
+
   const listen = (lang: string) => {
     const Speech = speech();
     if (!Speech) return;
@@ -142,19 +144,23 @@ export function useMeeting(onFinish: (draft: MeetingDraft) => void) {
         if (!event.results[i].isFinal) unfinished += `${words} `;
         else if (words) heard += `${words}\n`;
       }
+      now.current.unfinished = unfinished.trim();
+      now.current.heardAt = Date.now();
+      setSilent(false);
       setInterim(unfinished.trim());
-      const { draft } = now.current;
-      if (!heard || !draft) return;
-      const text = draft.text + heard;
-      now.current.draft = { ...draft, text };
-      store(now.current.draft);
-      setLive((current) => current && { ...current, text });
+      write(heard);
     };
     listener.onerror = ({ error }) => {
       if (error === "not-allowed" || error === "service-not-allowed") {
         now.current.listening = false;
         setProblem(
           "The microphone is blocked. Allow it in the browser's address bar, then press Continue.",
+        );
+        setLive((current) => current && { ...current, paused: true });
+      } else if (error === "audio-capture") {
+        now.current.listening = false;
+        setProblem(
+          "No microphone was found. Plug one in or choose one in the browser, then press Continue.",
         );
         setLive((current) => current && { ...current, paused: true });
       } else if (error === "network" || error === "language-not-supported") {
@@ -170,6 +176,7 @@ export function useMeeting(onFinish: (draft: MeetingDraft) => void) {
     // Browsers stop listening after a silence, so start again until told not to.
     listener.onend = () => {
       const state = now.current;
+      keepUnfinished();
       if (!state.listening) return;
       state.quickEnds =
         Date.now() - state.startedAt < 1000 ? state.quickEnds + 1 : 0;
@@ -194,6 +201,8 @@ export function useMeeting(onFinish: (draft: MeetingDraft) => void) {
     now.current.listening = true;
     now.current.quickEnds = 0;
     now.current.startedAt = Date.now();
+    now.current.heardAt = Date.now();
+    setSilent(false);
     listener.start();
   };
 
@@ -220,6 +229,7 @@ export function useMeeting(onFinish: (draft: MeetingDraft) => void) {
       }
     }
     now.current.draft = draft;
+    now.current.unfinished = "";
     setSeconds(0);
     setProblem("");
     setInterim("");
@@ -232,7 +242,6 @@ export function useMeeting(onFinish: (draft: MeetingDraft) => void) {
     now.current.listening = false;
     recogniser.current?.stop();
     if (recorder.current?.state === "recording") recorder.current.pause();
-    setInterim("");
     setLive((current) => current && { ...current, paused: true });
   };
   const resume = () => {
@@ -248,6 +257,7 @@ export function useMeeting(onFinish: (draft: MeetingDraft) => void) {
     recogniser.current?.stop();
     // The last few words arrive just after listening stops.
     await new Promise((done) => setTimeout(done, 900));
+    keepUnfinished();
     let file: WorkFile | undefined;
     const audio = recorder.current;
     if (audio && audio.state !== "inactive") {
@@ -264,10 +274,13 @@ export function useMeeting(onFinish: (draft: MeetingDraft) => void) {
             `meeting.${type.includes("mp4") ? "m4a" : "webm"}`,
             { type },
           ),
+          "recording",
         );
-      } catch {
+      } catch (error) {
         window.alert(
-          "The audio did not upload. The written text is safe and opens next.",
+          error instanceof Error && error.message === "too_large"
+            ? "The sound recording is over 25 MB, so it was not kept. The written text is safe and opens next."
+            : "The audio did not upload. The written text is safe and opens next.",
         );
       }
     }
@@ -284,7 +297,17 @@ export function useMeeting(onFinish: (draft: MeetingDraft) => void) {
     }
   };
 
-  return { live, interim, seconds, problem, start, pause, resume, finish };
+  return {
+    live,
+    interim,
+    seconds,
+    problem,
+    silent,
+    start,
+    pause,
+    resume,
+    finish,
+  };
 }
 
 export type Meeting = ReturnType<typeof useMeeting>;
@@ -300,7 +323,7 @@ const clock = (seconds: number) =>
 
 /** Stays in the corner while the meeting runs, on every page of the hub. */
 export function MeetingDock({ meeting }: { meeting: Meeting }) {
-  const { live, interim, seconds, problem } = meeting;
+  const { live, interim, seconds, problem, silent } = meeting;
   if (!live) return null;
   const said = `${live.text.trim().split("\n").slice(-3).join(" ")} ${interim}`;
   return (
@@ -318,6 +341,11 @@ export function MeetingDock({ meeting }: { meeting: Meeting }) {
       </div>
       <p className="mt-3 line-clamp-4 min-h-12 text-sm leading-6 text-white/85">
         {problem || said.trim() || (live.paused ? "Paused" : "Listening…")}
+      </p>
+      <p role="status" className="text-sm font-semibold text-[var(--pop)]">
+        {silent && !live.paused && !live.saving && !problem
+          ? "I can’t hear anyone. Check the microphone is on, and that Teams or another app is not using it. For a call, turn the speaker up."
+          : ""}
       </p>
       <div className="mt-3 flex gap-2">
         <button

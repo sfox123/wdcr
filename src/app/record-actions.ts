@@ -9,20 +9,28 @@ import { colomboDay } from "@/lib/dates";
 import {
   archiveRecord,
   readNote,
+  saveAbout,
+  saveArticle,
   saveDeliverable,
   saveNote,
+  savePartner,
   saveProfile,
   saveProject,
   saveSession,
   saveTask,
 } from "@/lib/record-write";
 import {
+  type ArticleInput,
+  aboutSchema,
+  articleSchema,
   type DeliverableInput,
   deliverableSchema,
   type NoteInput,
   noteSchema,
+  type PartnerInput,
   type ProfileInput,
   type ProjectInput,
+  partnerSchema,
   profileSchema,
   projectSchema,
   type RecordKind,
@@ -84,6 +92,15 @@ export async function saveProfileAction(input: ProfileInput) {
 }
 export async function saveSessionAction(input: SessionInput) {
   return run(sessionSchema, input, saveSession);
+}
+export async function saveArticleAction(input: ArticleInput) {
+  return run(articleSchema, input, saveArticle);
+}
+export async function savePartnerAction(input: PartnerInput) {
+  return run(partnerSchema, input, savePartner);
+}
+export async function saveAboutAction(input: { text: string }) {
+  return run(aboutSchema, input, saveAbout);
 }
 export async function removeRecordAction(input: {
   kind: RecordKind;

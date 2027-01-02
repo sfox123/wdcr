@@ -18,6 +18,9 @@ import {
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Avatar } from "@/components/avatar";
+import type { View } from "@/components/dashboard";
+import { Landing } from "@/components/landing";
+import { Name, useShortName } from "@/components/names";
 import type { HubExport } from "@/lib/data";
 import { relativeDay } from "@/lib/dates";
 import {
@@ -29,6 +32,7 @@ import {
   type Target,
   type Weather,
 } from "@/lib/overview";
+import { displayName } from "@/lib/people";
 
 const forecasts: Record<
   Weather,
@@ -84,15 +88,17 @@ export function Overview({
   data,
   today,
   userName,
+  isAdmin,
   onOpen,
+  onOpenCountry,
 }: {
   data: HubExport;
   today: string;
   userName: string;
-  onOpen: (
-    view: Target | "deliverables" | "notes" | "calendar",
-    key?: string,
-  ) => void;
+  isAdmin: boolean;
+  onOpen: (view: View, key?: string) => void;
+  /** Shows the projects in one country. */
+  onOpenCountry: (country: string) => void;
 }) {
   const [showAll, setShowAll] = useState(false);
   const summary = summariseOverview(data, today);
@@ -120,7 +126,7 @@ export function Overview({
       detail: `of ${data.deliverables.length}`,
       icon: ClipboardCheck,
       tint: "var(--tint-peach)",
-      open: () => onOpen("deliverables"),
+      open: () => onOpen("projects"),
     },
     {
       label: "Need attention",
@@ -152,7 +158,14 @@ export function Overview({
   ];
 
   return (
-    <div className="mt-6 space-y-6">
+    <div className="mt-6 space-y-8">
+      <Landing
+        data={data}
+        firstName={displayName(userName).split(" ")[0]}
+        isAdmin={isAdmin}
+        onOpen={onOpen}
+        onOpenCountry={onOpenCountry}
+      />
       <section className="relative overflow-hidden rounded-3xl bg-[var(--field)] p-6 pb-14 text-white sm:p-8 sm:pb-16">
         <div className="relative z-10 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-4">
@@ -452,7 +465,7 @@ function NextMove({
           <div key={picked.id} className="pop rounded-2xl bg-white p-4">
             <p className="font-semibold">{picked.title}</p>
             <p className="mt-1 text-sm">
-              {picked.owner} · Due{" "}
+              {picked.owner ? <Name of={picked.owner} /> : "No owner yet"} · Due{" "}
               {picked.due ? relativeDay(today, picked.due) : "Not set"}
             </p>
             <button
@@ -631,6 +644,7 @@ function Bars({
     person?: string;
   }>;
 }) {
+  const short = useShortName();
   const peak = Math.max(...rows.map((row) => row.value), 1);
   return (
     <ul className="mt-5 space-y-4">
@@ -641,7 +655,7 @@ function Bars({
               {row.person === undefined ? null : (
                 <Avatar name={row.person} size={26} />
               )}
-              {row.label}
+              {row.person ? short(row.label) : row.label}
             </span>
             <span className="text-[var(--muted)]">{row.text}</span>
           </div>

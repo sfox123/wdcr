@@ -1,8 +1,9 @@
 "use client";
 
 import { Plus, X } from "lucide-react";
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { Avatar } from "@/components/avatar";
+import { useShortName } from "@/components/names";
 import { samePerson } from "@/lib/people";
 
 export function Field({
@@ -86,16 +87,22 @@ export function SelectField({
   onChange,
   options,
   empty,
+  people = false,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  /** The options are team members, shown by first name. */
+  people?: boolean;
   options: Array<string | { value: string; label: string }>;
   /** The words for "nothing chosen". Without it, a choice is needed. */
   empty?: string;
 }) {
+  const short = useShortName();
   const list = options.map((option) =>
-    typeof option === "string" ? { value: option, label: option } : option,
+    typeof option === "string"
+      ? { value: option, label: people ? short(option) : option }
+      : option,
   );
   return (
     <Field label={label}>
@@ -119,6 +126,145 @@ export function SelectField({
   );
 }
 
+const OTHER = "other…";
+
+/** A list of choices, with room to type one that is not on it. */
+export function ChoiceField({
+  label,
+  value,
+  onChange,
+  options,
+  maxLength,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: string[];
+  maxLength: number;
+}) {
+  const [typing, setTyping] = useState(
+    value !== "" && !options.includes(value),
+  );
+  const other = typing || (value !== "" && !options.includes(value));
+  return (
+    <div className="grid content-start gap-2">
+      <Field label={label}>
+        <select
+          value={other ? OTHER : value}
+          onChange={(event) => {
+            const chosen = event.target.value;
+            setTyping(chosen === OTHER);
+            onChange(chosen === OTHER ? "" : chosen);
+          }}
+          className="field"
+        >
+          <option value="">Not set</option>
+          {options.map((option) => (
+            <option key={option}>{option}</option>
+          ))}
+          <option value={OTHER}>Other…</option>
+        </select>
+      </Field>
+      {other ? (
+        <input
+          aria-label={`${label}, in your own words`}
+          placeholder="Type it here"
+          value={value}
+          maxLength={maxLength}
+          onChange={(event) => onChange(event.target.value)}
+          className="field"
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/** Pick several from a long list. Each choice can be taken off again. */
+export function PickField({
+  label,
+  add,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  add: string;
+  value: string[];
+  onChange: (value: string[]) => void;
+  options: Array<{ value: string; label: string }>;
+}) {
+  const labelOf = (item: string) =>
+    options.find((option) => option.value === item)?.label ?? item;
+  return (
+    <div>
+      <Field label={label}>
+        <select
+          value=""
+          onChange={(event) => {
+            if (event.target.value) onChange([...value, event.target.value]);
+          }}
+          className="field"
+        >
+          <option value="">{add}</option>
+          {options
+            .filter((option) => !value.includes(option.value))
+            .map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+        </select>
+      </Field>
+      {value.length ? (
+        <ul className="mt-2 flex flex-wrap gap-2 text-sm">
+          {value.map((item) => (
+            <li
+              key={item}
+              className="flex items-center gap-1 rounded-full bg-[var(--accent-soft)] py-1 pl-3.5 pr-1 font-semibold"
+            >
+              {labelOf(item)}
+              <button
+                type="button"
+                aria-label={`Remove ${labelOf(item)}`}
+                onClick={() => onChange(value.filter((old) => old !== item))}
+                className="grid h-8 w-8 cursor-pointer place-items-center rounded-full"
+              >
+                <X size={15} aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+/** A coloured part of a longer form. */
+export function Section({
+  title,
+  tint,
+  children,
+}: {
+  title: string;
+  tint: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      aria-label={title}
+      className="overflow-hidden rounded-2xl border border-[var(--line)]"
+    >
+      <h3
+        className="heading px-5 py-3 font-semibold"
+        style={{ background: tint }}
+      >
+        {title}
+      </h3>
+      <div className="grid gap-5 p-5">{children}</div>
+    </section>
+  );
+}
+
 /** A list where each line is one entry, with a button to add another. */
 export function RowsField({
   label,
@@ -126,13 +272,16 @@ export function RowsField({
   add,
   value,
   onChange,
+  suggestions = [],
 }: {
   label: string;
   hint?: string;
   add: string;
   value: string[];
   onChange: (value: string[]) => void;
+  suggestions?: string[];
 }) {
+  const list = useId();
   return (
     <fieldset className="text-sm">
       <legend className="font-semibold">
@@ -151,6 +300,7 @@ export function RowsField({
             <input
               aria-label={`${label} ${index + 1}`}
               value={row}
+              list={suggestions.length ? list : undefined}
               // A row that was just added is ready to type in.
               // biome-ignore lint/a11y/noAutofocus: follows the person's click
               autoFocus={row === "" && index === value.length - 1}
@@ -186,6 +336,13 @@ export function RowsField({
           <Plus size={16} aria-hidden="true" />
           {add}
         </button>
+        {suggestions.length ? (
+          <datalist id={list}>
+            {suggestions.map((option) => (
+              <option key={option} value={option} />
+            ))}
+          </datalist>
+        ) : null}
       </div>
     </fieldset>
   );
@@ -206,6 +363,7 @@ export function PeopleField({
   value: string[];
   onChange: (value: string[]) => void;
 }) {
+  const short = useShortName();
   // Someone who left the team list stays visible until they are unticked.
   const people = [
     ...team,
@@ -220,6 +378,7 @@ export function PeopleField({
           return (
             <label
               key={person}
+              title={person}
               className={`flex min-h-10 cursor-pointer items-center gap-2 rounded-full border py-1 pl-1.5 pr-3.5 focus-within:outline-3 focus-within:outline-[var(--accent)] ${
                 chosen
                   ? "border-[var(--accent)] bg-[var(--accent-soft)] font-semibold"
@@ -239,7 +398,7 @@ export function PeopleField({
                 className="sr-only"
               />
               <Avatar name={person} size={28} />
-              {person}
+              {short(person)}
             </label>
           );
         })}

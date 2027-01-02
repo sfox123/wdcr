@@ -13,6 +13,7 @@ import {
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { StickyNote } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Dictate } from "@/components/dictate";
 import { useHubActions } from "@/components/hub-actions";
 import { canShare, type Scene, type SceneElement } from "@/lib/scene";
 
@@ -224,6 +225,11 @@ export default function Drawing({
           maxLength={280}
           onChange={(event) => setText(event.target.value)}
           className="field min-w-0 flex-1 basis-48"
+        />
+        <Dictate
+          onWords={(said) =>
+            setText((current) => `${current} ${said}`.trim().slice(0, 280))
+          }
         />
         <fieldset className="flex gap-1.5">
           <legend className="sr-only">Note colour</legend>

@@ -4,7 +4,9 @@ import { Plus, Search } from "lucide-react";
 import { useState } from "react";
 import { Avatar } from "@/components/avatar";
 import { Dialog } from "@/components/dialog";
+import { useShortName } from "@/components/names";
 import { ProjectForm } from "@/components/record-forms";
+import { countriesOf, placeOf } from "@/lib/countries";
 import type { HubExport } from "@/lib/data";
 import {
   listProjects,
@@ -30,28 +32,50 @@ export function Projects({
   onFilter: (filter: ProjectFilter) => void;
   onOpen: (id: string) => void;
 }) {
+  const short = useShortName();
   const [adding, setAdding] = useState(false);
   const groups = listProjects(data.projects, filter);
-  const count = groups.reduce((sum, group) => sum + group.projects.length, 0);
+  // A project in two countries is in two groups but counts once.
+  const count = new Set(
+    groups.flatMap((group) => group.projects.map((project) => project.id)),
+  ).size;
   const work = new Map<string, WorkItem[]>();
   for (const item of items) {
     const id = item.project?.id;
     if (id) work.set(id, [...(work.get(id) ?? []), item]);
   }
-  const values = (key: "status" | "category" | "donor" | "location") =>
-    [...new Set(data.projects.map((project) => project[key] ?? ""))]
-      .filter(Boolean)
-      .sort();
+  const sorted = (values: Array<string | undefined>) =>
+    [...new Set(values)]
+      .filter((value) => value !== undefined && value !== "")
+      .sort() as string[];
+  const values = (key: "status" | "category" | "donor") =>
+    sorted(data.projects.map((project) => project[key]));
   const selects: Array<{
-    key: "status" | "person" | "category" | "donor" | "location";
+    key: "status" | "person" | "category" | "subcategory" | "donor" | "country";
     all: string;
     options: string[];
   }> = [
     { key: "status", all: "Any status", options: values("status") },
     { key: "person", all: "Anyone", options: data.config.team.members },
     { key: "category", all: "Any category", options: values("category") },
+    {
+      key: "subcategory",
+      all: "Any subcategory",
+      options: sorted(
+        data.projects
+          .filter(
+            (project) =>
+              !filter.category || project.category === filter.category,
+          )
+          .map((project) => project.subcategory),
+      ),
+    },
     { key: "donor", all: "Any donor", options: values("donor") },
-    { key: "location", all: "Any location", options: values("location") },
+    {
+      key: "country",
+      all: "Any country",
+      options: sorted(data.projects.flatMap(countriesOf)),
+    },
   ];
   const filtered = selects.some(({ key }) => filter[key]) || filter.text;
 
@@ -68,7 +92,7 @@ export function Projects({
             <input
               type="search"
               aria-label="Search projects"
-              placeholder="Name, person, partner, place…"
+              placeholder="Name, topic, person, partner, country…"
               value={filter.text}
               onChange={(event) =>
                 onFilter({ ...filter, text: event.target.value })
@@ -92,7 +116,7 @@ export function Projects({
               <option value="category">Category</option>
               <option value="lead">Lead</option>
               <option value="donor">Donor</option>
-              <option value="location">Location</option>
+              <option value="country">Country</option>
               <option value="none">No groups</option>
             </select>
           </label>
@@ -113,13 +137,19 @@ export function Projects({
                 aria-label={`Filter by ${key}`}
                 value={filter[key]}
                 onChange={(event) =>
-                  onFilter({ ...filter, [key]: event.target.value })
+                  onFilter({
+                    ...filter,
+                    [key]: event.target.value,
+                    ...(key === "category" ? { subcategory: "" } : {}),
+                  })
                 }
                 className={`field w-auto! max-w-52 rounded-full! py-2! text-sm! ${filter[key] ? "border-[var(--accent)]! bg-[var(--accent-soft)]! font-semibold!" : ""}`}
               >
                 <option value="">{all}</option>
                 {options.map((option) => (
-                  <option key={option}>{option}</option>
+                  <option key={option} value={option}>
+                    {key === "person" ? short(option) : option}
+                  </option>
                 ))}
               </select>
             ) : null,
@@ -161,10 +191,13 @@ export function Projects({
 
       {adding ? (
         <Dialog title="New project" wide guard onClose={() => setAdding(false)}>
-          <div className="mt-4">
+          <div>
             <ProjectForm
               projects={data.projects}
               team={data.config.team.members}
+              partners={(data.partners ?? []).map(
+                (partner) => partner.organisation || partner.name,
+              )}
               onSaved={(id) => {
                 setAdding(false);
                 onOpen(id);
@@ -256,12 +289,13 @@ function ProjectCard({
   const deliverables = items.filter((item) => item.kind === "deliverable");
   const tasks = items.filter((item) => item.kind === "task");
   const done = tasks.filter((item) => item.stage === "done").length;
-  const facts = [project.location, project.donor].filter(Boolean).join(" · ");
+  const facts = [placeOf(project), project.donor].filter(Boolean).join(" · ");
   return (
     <button
       type="button"
       onClick={onOpen}
-      className="lift flex w-full cursor-pointer flex-col rounded-3xl bg-[var(--surface)] p-5 text-left"
+      className="lift flex w-full cursor-pointer flex-col rounded-3xl border-t-[6px] bg-[var(--surface)] p-5 pt-4 text-left"
+      style={{ borderColor: statusTint[project.status ?? ""] ?? "var(--line)" }}
     >
       <span className="flex w-full items-start justify-between gap-3">
         <span className="heading min-w-0 break-words text-lg font-semibold leading-snug">
@@ -274,7 +308,9 @@ function ProjectCard({
       </span>
       {facts || project.category ? (
         <span className="mt-2 text-sm">
-          {[project.category, facts].filter(Boolean).join(" · ")}
+          {[project.category, project.subcategory, facts]
+            .filter(Boolean)
+            .join(" · ")}
         </span>
       ) : null}
       <span className="mt-auto flex w-full items-center gap-3 pt-4 text-sm">

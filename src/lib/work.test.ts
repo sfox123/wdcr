@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { HubExport } from "./data";
-import { displayName, samePerson } from "./people";
+import { displayName, samePerson, shortName } from "./people";
 import { type Actor, checkMove, toWorkItem } from "./work";
 
 const owner: Actor = {
@@ -56,6 +56,15 @@ describe("names", () => {
   });
 });
 
+describe("first names", () => {
+  it("shortens team members only, and tells namesakes apart", () => {
+    const team = ["Ann Person", "Bo Helper", "Bo Stone"];
+    expect(shortName("Person, Ann (IWMI)", team)).toBe("Ann");
+    expect(shortName("Bo Helper", team)).toBe("Bo H.");
+    expect(shortName("Outside Author", team)).toBe("Outside Author");
+  });
+});
+
 describe("moving work", () => {
   it("lets the owner start, but not a bystander", () => {
     const item = deliverable("Not started");
@@ -88,6 +97,37 @@ describe("moving work", () => {
       "approve_not_allowed",
     );
     expect(checkMove(submitted, "done", lead, none)).toBeNull();
+  });
+
+  it("asks the lead, not an administrator or whoever set it up", () => {
+    const admin = { ...other, isAdmin: true };
+    const by = (over: Partial<typeof project> & object, who: Actor) =>
+      checkMove(
+        {
+          ...deliverable("Ready for approval"),
+          project: { ...project, ...over },
+        },
+        "done",
+        who,
+        none,
+      );
+    expect(by({}, admin)).toBe("approve_not_allowed");
+    expect(by({ creatorEmail: other.email } as object, other)).toBe(
+      "approve_not_allowed",
+    );
+    // An outside lead cannot sign in, so the co-lead approves.
+    const outside = { leadOutside: true, coLead: "Other Body" } as object;
+    expect(by(outside, other)).toBeNull();
+    expect(by(outside, lead)).toBe("approve_not_allowed");
+    // Nobody to ask on the team: an administrator steps in.
+    expect(by({ leadOutside: true } as object, admin)).toBeNull();
+    expect(by({ lead: "" }, admin)).toBeNull();
+    // The co-lead may check the lead's own work.
+    const own = {
+      ...deliverable("Ready for approval", { owner: "Lee Lead" }),
+      project: { ...project, coLead: "Other Body" },
+    };
+    expect(checkMove(own, "done", other, none)).toBeNull();
   });
 
   it("needs a comment to return or reopen, and keeps progress", () => {

@@ -29,6 +29,23 @@ export function samePerson(a?: string, b?: string): boolean {
   return personKey(a) !== "" && personKey(a) === personKey(b);
 }
 
+/**
+ * First names only, to keep pages calm. Anyone outside the team keeps their
+ * whole name, and two people with one first name get an initial.
+ */
+export function shortName(name: string, team: string[]): string {
+  const plain = displayName(name);
+  if (!team.some((member) => samePerson(member, name))) return plain;
+  const [first, ...rest] = plain.split(" ");
+  const shared = team.some(
+    (member) =>
+      !samePerson(member, name) &&
+      displayName(member).split(" ")[0].toLowerCase() === first.toLowerCase(),
+  );
+  const last = rest.at(-1);
+  return shared && last ? `${first} ${last[0]}.` : first;
+}
+
 /** Old records use these words where no owner was chosen. */
 export function ownerOf(owner?: string): string {
   return !owner || ["Unassigned", "Not set"].includes(owner) ? "" : owner;

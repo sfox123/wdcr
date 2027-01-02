@@ -3,6 +3,15 @@ import "server-only";
 import { PublishCommand } from "@aws-sdk/client-sns";
 import { sns } from "@/lib/aws";
 
+/** SNS refuses a subject with accents, line breaks or over 99 letters. */
+export const plainSubject = (subject: string) =>
+  subject
+    .normalize("NFKD")
+    .replace(/[^\x20-\x7e]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 99);
+
 /**
  * Sends through the SNS topic. SNS mails every confirmed subscriber unless
  * their subscription has a filter on `recipient`, so each person needs one:
@@ -24,7 +33,7 @@ export async function sendEmail({
   await sns.send(
     new PublishCommand({
       TopicArn: topicArn,
-      Subject: subject,
+      Subject: plainSubject(subject),
       Message: text,
       MessageAttributes: {
         recipient: {

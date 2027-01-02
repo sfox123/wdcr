@@ -35,6 +35,8 @@ export const eventSchema = z
     project: z.string().max(80),
     people: z.array(z.string().max(120)).max(100),
     notes: z.string().trim().max(4000),
+    /** Who gets the details by email. Not stored. */
+    email: z.enum(["people", "everyone", "nobody"]).optional(),
   })
   // Also keeps the calendar from drawing years of one event.
   .refine(

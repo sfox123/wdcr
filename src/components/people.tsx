@@ -8,10 +8,17 @@ import { Dialog } from "@/components/dialog";
 import { FormEnd, TextField } from "@/components/form-fields";
 import { useHubActions } from "@/components/hub-actions";
 import { useSave } from "@/components/record-forms";
+import { placeOf } from "@/lib/countries";
 import type { HubExport, Profile } from "@/lib/data";
 import { samePerson } from "@/lib/people";
 import { projectsOf } from "@/lib/project-list";
-import { editsProfile } from "@/lib/records";
+import {
+  daysOf,
+  editsProfile,
+  type Saved,
+  sumDays,
+  YEAR_DAYS,
+} from "@/lib/records";
 import { type Actor, stageLabel, type WorkItem, worksOn } from "@/lib/work";
 
 /** Neighbouring bars differ in colour; the text beside them names each one. */
@@ -52,7 +59,8 @@ export function People({
     items.filter((item) => item.stage !== "done" && worksOn(item, person));
   const time = (profile?: Profile) =>
     (profile?.time ?? []).map((row, index) => ({
-      ...row,
+      project: row.project,
+      days: daysOf(row),
       name: row.project
         ? (names.get(row.project) ?? "Deleted project")
         : row.label,
@@ -62,7 +70,10 @@ export function People({
     [
       person,
       profileOf(person)?.title,
-      ...projectsOf(data, person).map((project) => project.name),
+      ...projectsOf(data, person).flatMap((project) => [
+        project.name,
+        placeOf(project),
+      ]),
     ]
       .join(" ")
       .toLowerCase()
@@ -84,7 +95,7 @@ export function People({
   return (
     <section className="mt-6">
       <p className="text-sm text-[var(--muted)]">
-        Everyone keeps their own title and staff time up to date. Press{" "}
+        Everyone keeps their own title and staff days up to date. Press{" "}
         <strong>Edit</strong> on your card.
       </p>
       <div className="mt-4 grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -136,7 +147,7 @@ export function People({
                   <h3 className="mt-4 text-sm font-semibold">
                     {rows.length ? "Also on" : "Projects"}
                   </h3>
-                  <ul className="mt-1.5 flex flex-wrap gap-1.5 text-sm">
+                  <ul className="mt-1.5 flex max-h-40 flex-wrap gap-1.5 overflow-y-auto text-sm">
                     {unplanned.map((project) => (
                       <li key={project.id}>
                         <button
@@ -178,7 +189,7 @@ export function People({
               <Avatar name={chosen} size={48} />
               <span>
                 {chosen}
-                <span className="block text-sm font-normal text-[var(--muted)]">
+                <span className="block text-sm font-normal text-white/80">
                   {profile?.title || "Title not set"}
                 </span>
               </span>
@@ -252,8 +263,9 @@ export function People({
   );
 }
 
-const sum = (rows: Array<{ percent: number }>) =>
-  rows.reduce((total, row) => total + (row.percent || 0), 0);
+/** So someone on ten projects does not stretch the page. */
+const SHOWN = 5;
+const inDays = (days: number) => `${days} ${days === 1 ? "day" : "days"}`;
 
 function TimeRows({
   rows,
@@ -262,31 +274,33 @@ function TimeRows({
   rows: Array<{
     project: string;
     name: string;
-    percent: number;
+    days: number;
     color: string;
   }>;
   onOpenProject: (id: string) => void;
 }) {
-  const total = sum(rows);
+  const [all, setAll] = useState(false);
+  const total = sumDays(rows);
+  const largest = rows.toSorted((a, b) => b.days - a.days);
   return (
     <>
       <div
         aria-hidden="true"
         className="mt-2 flex h-3 gap-0.5 overflow-hidden rounded-full bg-[var(--sunk)]"
       >
-        {rows.map((row, index) => (
+        {largest.map((row, index) => (
           <span
             // biome-ignore lint/suspicious/noArrayIndexKey: rows have no other identity
             key={index}
             style={{
-              width: `${(row.percent / Math.max(total, 100)) * 100}%`,
+              width: `${(row.days / Math.max(total, YEAR_DAYS)) * 100}%`,
               background: row.color,
             }}
           />
         ))}
       </div>
       <ul className="mt-2 text-sm">
-        {rows.map((row, index) => (
+        {largest.slice(0, all ? undefined : SHOWN).map((row, index) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: rows have no other identity
           <li key={index} className="flex items-baseline gap-2 py-1">
             <span
@@ -305,22 +319,41 @@ function TimeRows({
             ) : (
               <span className="min-w-0 flex-1 break-words">{row.name}</span>
             )}
-            <strong>{row.percent}%</strong>
+            <strong className="shrink-0">{inDays(row.days)}</strong>
           </li>
         ))}
       </ul>
-      {total === 100 ? null : (
-        <p
-          className={`text-sm ${total > 100 ? "font-semibold text-[var(--critical)]" : "text-[var(--muted)]"}`}
+      {rows.length > SHOWN ? (
+        <button
+          type="button"
+          aria-expanded={all}
+          onClick={() => setAll(!all)}
+          className="min-h-10 cursor-pointer text-sm font-semibold text-[var(--accent)]"
         >
-          {total > 100
-            ? `${total}% in total, more than full time`
-            : `${100 - total}% not planned yet`}
-        </p>
-      )}
+          {all ? "Show fewer" : `Show all ${rows.length}`}
+        </button>
+      ) : null}
+      <p
+        className={`text-sm ${total > YEAR_DAYS ? "font-semibold text-[var(--critical)]" : "text-[var(--muted)]"}`}
+      >
+        {total > YEAR_DAYS
+          ? `${total} days in total, over the ${YEAR_DAYS} in a year`
+          : total === YEAR_DAYS
+            ? `All ${YEAR_DAYS} days planned`
+            : `${total} of ${YEAR_DAYS} days planned, ${YEAR_DAYS - total} left`}
+      </p>
     </>
   );
 }
+
+const NEW = "new…";
+type TimeRow = {
+  /** A project id, NEW, or empty for other time. */
+  project: string;
+  /** What other time is for, or the name of a new project. */
+  label: string;
+  days: number;
+};
 
 function ProfileForm({
   person,
@@ -333,35 +366,69 @@ function ProfileForm({
   data: HubExport;
   onDone: () => void;
 }) {
-  const { saveProfile } = useHubActions();
+  const { saveProfile, saveProject } = useHubActions();
   const { save, saving, message, setMessage } = useSave(onDone);
   const [seen] = useState(profile?.updatedAt);
   const [title, setTitle] = useState(profile?.title ?? "");
-  const [time, setTime] = useState<Profile["time"]>(() =>
+  const [time, setTime] = useState<TimeRow[]>(() =>
     profile
-      ? profile.time
+      ? profile.time.map((row) => ({
+          project: row.project,
+          label: row.label,
+          days: daysOf(row),
+        }))
       : // A first visit starts with the projects this person is already on.
         projectsOf(data, person)
           .filter((project) => project.status !== "Completed")
-          .map((project) => ({ project: project.id, label: "", percent: 0 })),
+          .map((project) => ({ project: project.id, label: "", days: 0 })),
   );
-  const set = (index: number, change: Partial<Profile["time"][number]>) =>
+  const set = (index: number, change: Partial<TimeRow>) =>
     setTime((rows) =>
       rows.map((row, i) => (i === index ? { ...row, ...change } : row)),
     );
-  const total = sum(time);
+  const total = sumDays(time);
   const projects = data.projects.toSorted((a, b) =>
     a.name.localeCompare(b.name),
   );
+
+  /** Creates any new projects first, then saves the days against them. */
+  const saveAll = async (): Promise<Saved> => {
+    const rows = [...time];
+    for (const [index, row] of rows.entries()) {
+      if (row.project !== NEW || row.days <= 0) continue;
+      const name = row.label.trim();
+      const known = projects.find(
+        (project) => project.name.toLowerCase() === name.toLowerCase(),
+      );
+      const made: Saved = known
+        ? { ok: true, id: known.id }
+        : await saveProject({ name, members: [person] });
+      if (!made.ok) return made;
+      rows[index] = { ...row, project: made.id, label: "" };
+      // Trying again after a failure must not create the project twice.
+      set(index, rows[index]);
+    }
+    return saveProfile({
+      person,
+      title,
+      time: rows.filter((row) => row.days > 0),
+      seen,
+    });
+  };
+
   return (
     <form
       className="mt-5 grid gap-5"
       onSubmit={(event) => {
         event.preventDefault();
-        const rows = time.filter((row) => row.percent > 0);
-        if (rows.some((row) => !row.project && !row.label.trim()))
+        const rows = time.filter((row) => row.days > 0);
+        if (
+          rows.some((row) => row.project === NEW && row.label.trim().length < 2)
+        )
+          setMessage("Type a name for the new project.");
+        else if (rows.some((row) => !row.project && !row.label.trim()))
           setMessage("Say what the other time is for, such as Leave or Admin.");
-        else save(() => saveProfile({ person, title, time: rows, seen }));
+        else save(saveAll);
       }}
     >
       <TextField
@@ -372,9 +439,9 @@ function ProfileForm({
         maxLength={120}
       />
       <fieldset className="text-sm">
-        <legend className="font-semibold">Staff time</legend>
+        <legend className="font-semibold">Staff time in days</legend>
         <p className="text-[var(--muted)]">
-          Share of your working time on each project, in %.
+          A year has {YEAR_DAYS} working days. Rows without days are not saved.
         </p>
         <div className="mt-3 space-y-3">
           {time.map((row, index) => (
@@ -384,10 +451,11 @@ function ProfileForm({
                 aria-label={`Project ${index + 1}`}
                 value={row.project}
                 onChange={(event) =>
-                  set(index, { project: event.target.value })
+                  set(index, { project: event.target.value, label: "" })
                 }
                 className="field min-w-0 flex-1 basis-40"
               >
+                <option value={NEW}>+ New project…</option>
                 <option value="">Other time…</option>
                 {projects.map((project) => (
                   <option key={project.id} value={project.id}>
@@ -395,12 +463,16 @@ function ProfileForm({
                   </option>
                 ))}
               </select>
-              {row.project ? null : (
+              {row.project && row.project !== NEW ? null : (
                 <input
-                  aria-label={`What other time ${index + 1} is for`}
-                  placeholder="Leave, admin…"
+                  aria-label={
+                    row.project
+                      ? `Name of new project ${index + 1}`
+                      : `What other time ${index + 1} is for`
+                  }
+                  placeholder={row.project ? "Project name" : "Leave, admin…"}
                   value={row.label}
-                  maxLength={80}
+                  maxLength={row.project ? 120 : 80}
                   onChange={(event) =>
                     set(index, { label: event.target.value })
                   }
@@ -409,17 +481,16 @@ function ProfileForm({
               )}
               <input
                 type="number"
-                aria-label={`Percent ${index + 1}`}
+                aria-label={`Days ${index + 1}`}
                 min={0}
-                max={100}
-                value={row.percent || ""}
+                max={366}
+                step={0.5}
+                value={row.days || ""}
                 placeholder="0"
                 onChange={(event) =>
-                  set(index, {
-                    percent: Math.round(Number(event.target.value)),
-                  })
+                  set(index, { days: Number(event.target.value) })
                 }
-                className="field w-20!"
+                className="field w-22!"
               />
               <button
                 type="button"
@@ -432,11 +503,14 @@ function ProfileForm({
             </div>
           ))}
         </div>
-        <div className="mt-2 flex items-center justify-between">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             onClick={() =>
-              setTime([...time, { project: "", label: "", percent: 0 }])
+              setTime([
+                ...time,
+                { project: projects[0]?.id ?? NEW, label: "", days: 0 },
+              ])
             }
             className="flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full px-3 font-semibold text-[var(--accent)] hover:bg-[var(--sunk)]"
           >
@@ -445,9 +519,9 @@ function ProfileForm({
           </button>
           <p
             role="status"
-            className={`font-semibold ${total > 100 ? "text-[var(--critical)]" : ""}`}
+            className={`font-semibold ${total > YEAR_DAYS ? "text-[var(--critical)]" : ""}`}
           >
-            Total {total}%
+            Total {total} of {YEAR_DAYS} days
           </p>
         </div>
       </fieldset>

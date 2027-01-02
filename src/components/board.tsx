@@ -27,6 +27,7 @@ import {
 import { startTransition, useEffect, useOptimistic, useState } from "react";
 import { Avatar } from "@/components/avatar";
 import { useHubActions } from "@/components/hub-actions";
+import { Name } from "@/components/names";
 import { relativeDay } from "@/lib/dates";
 import {
   type Actor,
@@ -393,7 +394,11 @@ function CardBody({ item, today }: { item: WorkItem; today: string }) {
         />
       </span>
       <span className="mt-3 flex items-center gap-2 text-xs text-[var(--muted)]">
-        <Avatar name={item.owner} size={26} label />
+        <Avatar name={item.owner} size={26} label={!item.owner} />
+        {item.owner && !item.helpers.length ? <Name of={item.owner} /> : null}
+        {item.owner && item.helpers.length ? (
+          <span className="sr-only">{item.owner}</span>
+        ) : null}
         {item.helpers.map((name) => (
           <span key={name} title={name} className="-ml-3">
             <Avatar name={name} size={26} />

@@ -4,7 +4,8 @@ import { randomUUID } from "node:crypto";
 import { GetCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { dynamo, dynamoTable } from "@/lib/aws";
 import { queryPrefix } from "@/lib/aws-data";
-import type { Actor, WorkError } from "@/lib/work";
+import { notifyApprover } from "@/lib/notify";
+import { type Actor, approverOf, type WorkError } from "@/lib/work";
 import { applyChange, type WorkChange } from "@/lib/work-change";
 
 async function getData(sk: string) {
@@ -76,6 +77,18 @@ export async function saveWork(
       return "changed_elsewhere";
     }
     throw error;
+  }
+  if (change.stage === "review" && next.status !== record.status) {
+    const approver = project ? approverOf(project) : "";
+    if (approver)
+      await notifyApprover({
+        kind: change.kind,
+        id: change.id,
+        title: record.title,
+        approver,
+        note: change.note,
+        submittedBy: actor.name,
+      });
   }
   return null;
 }

@@ -6,7 +6,7 @@ export function Logo({ size = 44 }: { size?: number }) {
       height={size}
       viewBox="0 0 48 48"
       role="img"
-      aria-label="WDCR Hub"
+      aria-label="WDCR Action Hub"
     >
       <rect width="48" height="48" rx="15" fill="#057f7b" />
       <path

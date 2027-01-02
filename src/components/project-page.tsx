@@ -14,16 +14,18 @@ import { AiSummary } from "@/components/ai-summary";
 import { Avatar } from "@/components/avatar";
 import { Dialog } from "@/components/dialog";
 import { fileHref } from "@/components/files";
+import { Name, useShortName } from "@/components/names";
 import { StatusChip } from "@/components/projects";
 import {
   DeliverableForm,
   ProjectForm,
   TaskForm,
 } from "@/components/record-forms";
+import { placeOf } from "@/lib/countries";
 import type { HubExport } from "@/lib/data";
 import { daysBetween } from "@/lib/dates";
 import { samePerson } from "@/lib/people";
-import type { Project } from "@/lib/records";
+import { daysOf, type Project, sumDays } from "@/lib/records";
 import {
   type Actor,
   editsProject,
@@ -47,6 +49,7 @@ export function ProjectPage({
   onOpenWork,
   onOpenNote,
   onOpenSession,
+  onOpenPaper,
   onStartMeeting,
   onNewSession,
 }: {
@@ -60,9 +63,11 @@ export function ProjectPage({
   onOpenWork: (key: string) => void;
   onOpenNote: (id: string) => void;
   onOpenSession: (id: string) => void;
+  onOpenPaper: (id: string) => void;
   onStartMeeting: () => void;
   onNewSession: () => void;
 }) {
+  const short = useShortName();
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState<Adding | null>(null);
   const team = data.config.team.members;
@@ -87,8 +92,11 @@ export function ProjectPage({
         name:
           team.find((member) => samePerson(member, profile.person)) ??
           profile.person,
-        percent: row.percent,
+        days: daysOf(row),
       })),
+  );
+  const papers = (data.articles ?? []).filter(
+    (article) => article.project === project.id,
   );
   const files = [
     ...items.flatMap((item) =>
@@ -134,7 +142,9 @@ export function ProjectPage({
               <StatusChip status={project.status} />
               {project.category ? (
                 <span className="rounded-full bg-[var(--sunk)] px-3 py-1 text-xs font-medium text-[var(--text)]">
-                  {project.category}
+                  {[project.category, project.subcategory]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </span>
               ) : null}
             </p>
@@ -166,6 +176,9 @@ export function ProjectPage({
               project={project}
               projects={data.projects}
               team={team}
+              partners={(data.partners ?? []).map(
+                (partner) => partner.organisation || partner.name,
+              )}
               onSaved={() => setEditing(false)}
               onCancel={() => setEditing(false)}
               onDeleted={
@@ -235,7 +248,7 @@ export function ProjectPage({
                         {item.title}
                       </button>
                       <p className="text-[var(--muted)]">
-                        {[update.by, update.date, update.status]
+                        {[short(update.by), update.date, update.status]
                           .filter(Boolean)
                           .join(" · ")}
                       </p>
@@ -268,13 +281,23 @@ export function ProjectPage({
           <Card title="Staff time">
             {time.length ? (
               <ul className="mt-3 space-y-3 text-sm">
-                {time.map(({ name, percent }) => (
+                {time.map(({ name, days }) => (
                   <li key={name} className="flex items-center gap-3">
                     <Avatar name={name} size={30} />
-                    <span className="min-w-0 flex-1 truncate">{name}</span>
-                    <strong>{percent}%</strong>
+                    <span className="min-w-0 flex-1 truncate">
+                      <Name of={name} />
+                    </span>
+                    <strong>
+                      {days} {days === 1 ? "day" : "days"}
+                    </strong>
                   </li>
                 ))}
+                {time.length > 1 ? (
+                  <li className="flex justify-between border-t border-[var(--line)] pt-3">
+                    Total
+                    <strong>{sumDays(time)} days</strong>
+                  </li>
+                ) : null}
               </ul>
             ) : (
               <Empty>
@@ -336,6 +359,22 @@ export function ProjectPage({
               <Empty>Files added to tasks and notes show up here.</Empty>
             )}
           </Card>
+          {papers.length ? (
+            <Card title="Papers">
+              <LinkList
+                icon={<FileText size={16} aria-hidden="true" />}
+                rows={papers.map((paper) => ({
+                  id: paper.id,
+                  title: paper.title,
+                  detail: [paper.stage, paper.journal]
+                    .filter(Boolean)
+                    .join(" · "),
+                }))}
+                empty=""
+                onOpen={onOpenPaper}
+              />
+            </Card>
+          ) : null}
           {events.length ? (
             <Card title="Events">
               <ul className="mt-3 space-y-2 text-sm">
@@ -480,7 +519,7 @@ function Details({ project }: { project: Project }) {
     ["End date", project.end],
     ["Donor", project.donor],
     ["Budget", project.budget],
-    ["Location", project.location],
+    ["Location", placeOf(project)],
     [
       "Reporting",
       [
@@ -510,8 +549,22 @@ function Details({ project }: { project: Project }) {
       </dl>
       <div className="mt-6 grid gap-6 border-t border-[var(--line)] pt-5 text-sm md:grid-cols-3">
         <div>
-          <h2 className="text-[var(--muted)]">Lead</h2>
-          <People names={project.lead ? [project.lead] : []} />
+          <h2 className="text-[var(--muted)]">
+            {project.coLead ? "Lead and co-lead" : "Lead"}
+          </h2>
+          <People
+            names={[project.lead, project.coLead].filter(
+              (name): name is string => Boolean(name),
+            )}
+          />
+          {project.leadOutside ? (
+            <p className="mt-2 text-[var(--muted)]">
+              {project.lead} is outside the team.{" "}
+              {project.coLead
+                ? "The co-lead approves work."
+                : "Add a co-lead to approve work."}
+            </p>
+          ) : null}
         </div>
         <div className="md:col-span-2">
           <h2 className="text-[var(--muted)]">Team members</h2>
@@ -547,7 +600,7 @@ function People({ names }: { names: string[] }) {
       {names.map((name) => (
         <li key={name} className="flex items-center gap-2 font-semibold">
           <Avatar name={name} size={28} />
-          {name}
+          <Name of={name} />
         </li>
       ))}
     </ul>
@@ -605,6 +658,7 @@ function DeliverableBlock({
   onOpen: (key: string) => void;
   onAdd: () => void;
 }) {
+  const short = useShortName();
   const done = tasks.filter((task) => task.stage === "done").length;
   return (
     <section
@@ -625,7 +679,7 @@ function DeliverableBlock({
         <span className="mt-1 block text-sm text-[var(--muted)]">
           {[
             `Budget ${item.budget || "not set"}`,
-            item.owner || "No owner yet",
+            item.owner ? short(item.owner) : "No owner yet",
             `Due ${item.due || "not set"}`,
             `${item.progress}%`,
             tasks.length ? `${done} of ${tasks.length} tasks done` : "",

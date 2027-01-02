@@ -5,11 +5,14 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { Avatar } from "@/components/avatar";
 import { fileHref } from "@/components/files";
 import { useHubActions } from "@/components/hub-actions";
+import { Name, useShortName } from "@/components/names";
 import { DeliverableForm, TaskForm } from "@/components/record-forms";
 import type { HubExport } from "@/lib/data";
+import { tooLarge, uploadHint } from "@/lib/files";
 import { managesTask } from "@/lib/records";
 import {
   type Actor,
+  approverOf,
   canApprove,
   canEdit,
   checkMove,
@@ -44,6 +47,7 @@ export function WorkPanel({
   wantedStage?: Stage;
   onClose: () => void;
 }) {
+  const short = useShortName();
   const { saveWork, upload } = useHubActions();
   const dialog = useRef<HTMLDialogElement>(null);
   const noteField = useRef<HTMLTextAreaElement>(null);
@@ -79,6 +83,7 @@ export function WorkPanel({
 
   const editable = canEdit(item, actor);
   const approver = canApprove(item, actor);
+  const approverName = item.project ? approverOf(item.project) : "";
   const reviewing = item.stage === "review" && approver;
   const busy = saving || uploading;
   const allFiles = link.trim()
@@ -86,6 +91,12 @@ export function WorkPanel({
     : files;
   const unsaved =
     note.trim() !== "" || allFiles.length > 0 || content !== item.content;
+
+  const whoApproves = item.project
+    ? approverName
+      ? `Only ${short(approverName)}, who leads this project, can approve it.`
+      : "This project has no lead on the team, so an administrator approves."
+    : "Whoever created this task, or an administrator, approves it.";
 
   const save = (
     change: { stage?: Stage; claim?: boolean; contentOnly?: boolean },
@@ -98,7 +109,11 @@ export function WorkPanel({
       });
       if (error) {
         setWanted(change.stage);
-        setMessage({ ok: false, text: workErrors[error] });
+        setMessage({
+          ok: false,
+          text:
+            error === "approve_not_allowed" ? whoApproves : workErrors[error],
+        });
         noteField.current?.focus();
         return;
       }
@@ -146,11 +161,11 @@ export function WorkPanel({
         event.preventDefault();
         close();
       }}
-      className="ml-auto mr-0 h-dvh max-h-none w-full max-w-xl overflow-y-auto bg-[var(--surface)] p-5 text-[var(--text)] backdrop:bg-black/50 sm:p-8"
+      className="ml-auto mr-0 h-dvh max-h-none w-full max-w-xl overflow-y-auto bg-[var(--surface)] px-5 pb-5 text-[var(--text)] backdrop:bg-black/50 sm:px-8 sm:pb-8"
     >
-      <div className="flex items-start justify-between gap-4">
+      <div className="-mx-5 flex items-start justify-between gap-4 bg-[var(--field)] px-5 py-5 text-white sm:-mx-8 sm:px-8">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-[var(--accent)]">
+          <p className="text-sm font-semibold text-white/90">
             {item.kind === "task" ? "Task" : item.type || "Deliverable"}
             {item.project ? (
               <>
@@ -174,12 +189,14 @@ export function WorkPanel({
           >
             {item.title}
           </h2>
-          <p className="mt-3 flex items-center gap-2 text-sm text-[var(--muted)]">
+          <p className="mt-3 flex items-center gap-2 text-sm text-white/90">
             <Avatar name={item.owner} size={28} />
             <span>
-              {item.owner || "No owner yet"}
-              {item.helpers.length ? ` with ${item.helpers.join(", ")}` : ""} ·
-              Due {item.due || "Not set"} · {item.progress}%
+              {item.owner ? <Name of={item.owner} /> : "No owner yet"}
+              {item.helpers.length
+                ? ` with ${item.helpers.map(short).join(", ")}`
+                : ""}{" "}
+              · Due {item.due || "Not set"} · {item.progress}%
               {item.kind === "deliverable"
                 ? ` · Budget ${item.budget || "not set"}`
                 : ""}
@@ -190,7 +207,7 @@ export function WorkPanel({
           type="button"
           onClick={close}
           aria-label="Close"
-          className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-[var(--sunk)]"
+          className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white/15"
         >
           <X size={20} aria-hidden="true" />
         </button>
@@ -295,6 +312,24 @@ export function WorkPanel({
         </p>
       ) : null}
 
+      {item.stage === "review" && !approver ? (
+        <p className="mt-4 rounded-xl bg-[var(--soon-soft)] px-4 py-3 text-sm font-semibold text-[var(--soon)]">
+          Waiting for {approverName ? short(approverName) : "an administrator"}{" "}
+          to approve this.
+        </p>
+      ) : null}
+
+      <section className="mt-6" aria-label="Files">
+        <h3 className="text-sm font-semibold">Files and links</h3>
+        {item.files.length ? (
+          <Files files={item.files} />
+        ) : (
+          <p className="mt-1 text-sm text-[var(--muted)]">
+            None yet. Attach one with your next update below.
+          </p>
+        )}
+      </section>
+
       <label className="mt-6 block text-sm font-semibold">
         Content
         <textarea
@@ -365,10 +400,17 @@ export function WorkPanel({
                   try {
                     const uploaded = await upload(file);
                     setFiles((current) => [...current, uploaded]);
-                  } catch {
+                    setMessage({
+                      ok: true,
+                      text: "File uploaded. Now save the update to keep it here.",
+                    });
+                  } catch (error) {
                     setMessage({
                       ok: false,
-                      text: "The file did not upload. Try again.",
+                      text:
+                        error instanceof Error && error.message === "too_large"
+                          ? tooLarge
+                          : "The file did not upload. Try again.",
                     });
                   }
                   setUploading(false);
@@ -385,6 +427,7 @@ export function WorkPanel({
               className="field"
             />
           </div>
+          <p className="mt-2 text-sm text-[var(--muted)]">{uploadHint}</p>
           {files.length ? (
             <ul className="mt-3 space-y-1 text-sm">
               {files.map((file) => (
@@ -454,7 +497,12 @@ export function WorkPanel({
                 type="button"
                 disabled={busy}
                 onClick={() =>
-                  save({ stage: "review" }, "Submitted for approval.")
+                  save(
+                    { stage: "review" },
+                    approverName && !approver
+                      ? `Submitted. ${short(approverName)} approves it next.`
+                      : "Submitted for approval.",
+                  )
                 }
                 className="button bg-[var(--accent)] text-[var(--on-accent)]"
               >
@@ -479,7 +527,7 @@ export function WorkPanel({
                 <div className="min-w-0">
                   <p className="text-[var(--muted)]">
                     <strong className="text-[var(--text)]">
-                      {update.by || "Not set"}
+                      {update.by ? <Name of={update.by} /> : "Not set"}
                     </strong>{" "}
                     · {update.date}
                     {update.status ? ` · ${update.status}` : ""}
@@ -499,10 +547,7 @@ export function WorkPanel({
             ))}
           </ol>
         ) : (
-          <>
-            <p className="mt-2 text-sm text-[var(--muted)]">No updates yet.</p>
-            <Files files={item.files} />
-          </>
+          <p className="mt-2 text-sm text-[var(--muted)]">No updates yet.</p>
         )}
       </section>
     </dialog>

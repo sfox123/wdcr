@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { GetCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
 import { dynamo, dynamoTable } from "@/lib/aws";
 import type { Idea, Summary, TeamEvent } from "@/lib/data";
+import { notifyEvent } from "@/lib/notify";
 import { displayName, personKey } from "@/lib/people";
 import { canManage, type EventInput, type IdeaInput } from "@/lib/team-items";
 import type { Actor } from "@/lib/work";
@@ -80,7 +81,22 @@ async function managed<T extends { byEmail: string }>(
   return item && canManage(item, actor) ? item : null;
 }
 
-export async function saveEvent({ id, ...input }: EventInput, actor: Actor) {
+export async function saveEvent(
+  { email = "nobody", ...input }: EventInput,
+  actor: Actor,
+) {
+  const id = await storeEvent(input, actor);
+  if (!id) return false;
+  if (email !== "nobody")
+    await notifyEvent({ ...input, id }, email, actor.name);
+  return true;
+}
+
+/** The event's id, or null if this person may not change it. */
+async function storeEvent(
+  { id, ...input }: Omit<EventInput, "email">,
+  actor: Actor,
+): Promise<string | null> {
   if (!id) {
     const event: TeamEvent = {
       ...input,
@@ -89,12 +105,12 @@ export async function saveEvent({ id, ...input }: EventInput, actor: Actor) {
       byEmail: actor.email,
     };
     await put(`EVENT#${event.id}`, event);
-    return true;
+    return event.id;
   }
   const old = await managed<TeamEvent>(`EVENT#${id}`, actor);
-  if (!old) return false;
+  if (!old) return null;
   await put(`EVENT#${id}`, { ...old, ...input });
-  return true;
+  return id;
 }
 
 export async function removeItem(

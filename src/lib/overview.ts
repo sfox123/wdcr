@@ -1,6 +1,6 @@
 import type { HubExport } from "./data";
 import { colomboDay, daysBetween, relativeDay } from "./dates";
-import { ownerOf, samePerson } from "./people";
+import { ownerOf, samePerson, shortName } from "./people";
 
 type Deliverable = HubExport["deliverables"][number];
 type Task = HubExport["tasks"][number];
@@ -68,12 +68,13 @@ function quietLimit(reporting?: string) {
 function attentionItems(data: HubExport, today: string): AttentionItem[] {
   const projects = new Map(data.projects.map((item) => [item.id, item]));
   const items: AttentionItem[] = [];
+  const who = (owner: string) => shortName(owner, data.config.team.members);
 
   for (const item of data.deliverables) {
     const state = deliverableState(item, today);
     if (state === "done") continue;
     const project = projects.get(item.project);
-    const owner = ownerOf(item.owner) || "Owner not set";
+    const owner = who(ownerOf(item.owner)) || "Owner not set";
     const add = (kind: AttentionKind, detail: string) =>
       items.push({
         id: `deliverable-${item.id}`,
@@ -130,7 +131,7 @@ function attentionItems(data: HubExport, today: string): AttentionItem[] {
         id: `task-${task.id}`,
         kind,
         title: task.title,
-        detail: `${ownerOf(task.owner) || "Unassigned"} · ${detail}`,
+        detail: `${who(ownerOf(task.owner)) || "Unassigned"} · ${detail}`,
         target: "board",
       });
     if (task.status === "submitted") add("approval", "waiting for approval");

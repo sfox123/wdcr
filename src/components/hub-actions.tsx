@@ -6,8 +6,11 @@ import {
   draftNoteAction,
   readNoteAction,
   removeRecordAction,
+  saveAboutAction,
+  saveArticleAction,
   saveDeliverableAction,
   saveNoteAction,
+  savePartnerAction,
   saveProfileAction,
   saveProjectAction,
   saveSessionAction,
@@ -23,21 +26,35 @@ import {
   summariseAction,
 } from "@/app/team-actions";
 import { saveWorkAction } from "@/app/work-actions";
+import { type UploadKind, uploadLimits } from "@/lib/files";
 import type { Scene, SceneElement } from "@/lib/scene";
 import type { WorkFile } from "@/lib/work";
 
-async function upload(file: File): Promise<WorkFile> {
+/** Throws "too_large" for a file that belongs on SharePoint instead. */
+async function upload(
+  file: File,
+  kind: UploadKind = "attachment",
+): Promise<WorkFile> {
+  if (file.size > uploadLimits[kind]) throw new Error("too_large");
   const contentType = file.type || "application/octet-stream";
   const response = await fetch("/api/files/upload", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ fileName: file.name, contentType }),
+    body: JSON.stringify({
+      fileName: file.name.slice(-180),
+      contentType,
+      size: file.size,
+      kind,
+    }),
   });
   if (!response.ok) throw new Error("upload_url_failed");
   const { url, key } = (await response.json()) as { url: string; key: string };
   const put = await fetch(url, {
     method: "PUT",
-    headers: { "Content-Type": contentType },
+    headers: {
+      "Content-Type": contentType,
+      "x-amz-server-side-encryption": "AES256",
+    },
     body: file,
   });
   if (!put.ok) throw new Error("upload_failed");
@@ -82,6 +99,9 @@ const live = {
   draftNote: draftNoteAction,
   saveProfile: saveProfileAction,
   saveSession: saveSessionAction,
+  saveArticle: saveArticleAction,
+  savePartner: savePartnerAction,
+  saveAbout: saveAboutAction,
   removeRecord: removeRecordAction,
   syncBoard,
   upload,

@@ -57,7 +57,55 @@ export type Profile = {
   person: string;
   title: string;
   /** A project id, or no project and a label such as "Leave" or "Admin". */
-  time: Array<{ project: string; label: string; percent: number }>;
+  time: Array<{
+    project: string;
+    label: string;
+    days?: number;
+    /** How time was kept before it was counted in days. */
+    percent?: number;
+  }>;
+  updatedAt: string;
+  updatedBy: string;
+};
+
+/** A paper someone in the group is writing. */
+export type Article = {
+  id: string;
+  title: string;
+  journal: string;
+  lead: string;
+  /** In the order they appear on the paper. */
+  coAuthors: string[];
+  deadline: string;
+  stage: string;
+  /** Where the draft can be read, on OneDrive or SharePoint. */
+  link: string;
+  reviewers: string[];
+  project: string;
+  notes: string;
+  by: string;
+  byEmail: string;
+  createdAt: string;
+  updatedAt: string;
+  updatedBy: string;
+};
+
+/** A person or organisation the group works with. */
+export type Partner = {
+  id: string;
+  name: string;
+  organisation: string;
+  department: string;
+  role: string;
+  country: string;
+  email: string;
+  phone: string;
+  link: string;
+  projects: string[];
+  notes: string;
+  by: string;
+  byEmail: string;
+  createdAt: string;
   updatedAt: string;
   updatedBy: string;
 };
@@ -76,12 +124,18 @@ export type HubExport = {
     reporting?: string;
     nextReport?: string;
     lead?: string;
+    /** The lead does not use the hub, so the co-lead approves work. */
+    leadOutside?: boolean;
+    coLead?: string;
     creator?: string;
     creatorEmail?: string;
     members?: string[];
     category?: string;
+    subcategory?: string;
     donor?: string;
     budget?: string;
+    countries?: string[];
+    /** A town or region, typed freely. */
     location?: string;
     partners?: string[];
     consultants?: string[];
@@ -175,6 +229,10 @@ export type HubExport = {
   summaries?: Summary[];
   sessions?: BoardSession[];
   profiles?: Profile[];
+  articles?: Article[];
+  partners?: Partner[];
+  /** What the group does, shown at the top of the Overview. */
+  about?: string;
 };
 
 export function loadHubData(): HubExport {

@@ -11,8 +11,10 @@ import {
   type MeetingDraft,
   readMeetingDraft,
 } from "@/components/meeting";
+import { useShortName } from "@/components/names";
 import { useSave } from "@/components/record-forms";
 import type { HubExport } from "@/lib/data";
+import { tooLarge, uploadHint } from "@/lib/files";
 import { type Note, noteKinds, notePlaces, type Project } from "@/lib/records";
 
 const PAGE = 20;
@@ -312,6 +314,7 @@ export function NoteForm({
   onChange?: () => void;
   onSaved: () => void;
 }) {
+  const short = useShortName();
   const { saveNote, draftNote, upload, sample } = useHubActions();
   const { save, remove, saving, message, setMessage } = useSave(() => {
     if (draft) clearMeetingDraft();
@@ -469,39 +472,46 @@ export function NoteForm({
           </div>
         </div>
       ) : (
-        <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-2xl border border-dashed border-[var(--muted)] px-4 text-sm font-semibold focus-within:outline-3 focus-within:outline-[var(--accent)]">
-          <Paperclip size={16} aria-hidden="true" />
-          {uploading ? "Uploading…" : "Attach a file or recording"}
-          <input
-            type="file"
-            disabled={uploading}
-            accept=".docx,.pdf,.vtt,.srt,.txt,.md,.mp3,.m4a,.wav,.webm,.xlsx,.pptx,.csv,.png,.jpg,.jpeg,.webp"
-            className="sr-only"
-            onChange={async (event) => {
-              const chosen = event.target.files?.[0];
-              if (!chosen) return;
-              setUploading(true);
-              setMessage("");
-              try {
-                const saved = await upload(chosen);
-                set({
-                  attachmentKey: saved.key ?? "",
-                  attachmentName: saved.name,
-                });
-              } catch {
-                setMessage("The file did not upload. Try again.");
-              }
-              setUploading(false);
-            }}
-          />
-        </label>
+        <div>
+          <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-2xl border border-dashed border-[var(--muted)] px-4 text-sm font-semibold focus-within:outline-3 focus-within:outline-[var(--accent)]">
+            <Paperclip size={16} aria-hidden="true" />
+            {uploading ? "Uploading…" : "Attach a file or recording"}
+            <input
+              type="file"
+              disabled={uploading}
+              accept=".docx,.pdf,.vtt,.srt,.txt,.md,.mp3,.m4a,.wav,.webm,.xlsx,.pptx,.csv,.png,.jpg,.jpeg,.webp"
+              className="sr-only"
+              onChange={async (event) => {
+                const chosen = event.target.files?.[0];
+                if (!chosen) return;
+                setUploading(true);
+                setMessage("");
+                try {
+                  const saved = await upload(chosen);
+                  set({
+                    attachmentKey: saved.key ?? "",
+                    attachmentName: saved.name,
+                  });
+                } catch (error) {
+                  setMessage(
+                    error instanceof Error && error.message === "too_large"
+                      ? tooLarge
+                      : "The file did not upload. Try again.",
+                  );
+                }
+                setUploading(false);
+              }}
+            />
+          </label>
+          <p className="mt-2 text-sm text-[var(--muted)]">{uploadHint}</p>
+        </div>
       )}
       {note?.updatedBy || note?.authorName ? (
         <p className="text-xs text-[var(--muted)]">
           {[
-            note.authorName ? `Added by ${note.authorName}` : "",
+            note.authorName ? `Added by ${short(note.authorName)}` : "",
             note.updatedBy
-              ? `last saved by ${note.updatedBy}, ${note.updatedAt?.slice(0, 10)}`
+              ? `last saved by ${short(note.updatedBy)}, ${note.updatedAt?.slice(0, 10)}`
               : "",
           ]
             .filter(Boolean)

@@ -9,10 +9,10 @@ export default function SignOutPage() {
           <LogOut size={24} aria-hidden="true" />
         </div>
         <h1 className="heading mt-5 text-3xl font-semibold">
-          Sign out of WDCR Hub?
+          Sign out of WDCR Action Hub?
         </h1>
         <p className="mt-3 leading-7 text-[var(--muted)]">
-          This ends your WDCR Hub session on this browser.
+          This ends your WDCR Action Hub session on this browser.
         </p>
         <form
           action={async () => {

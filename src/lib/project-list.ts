@@ -1,3 +1,4 @@
+import { countriesOf } from "./countries";
 import type { HubExport } from "./data";
 import { samePerson } from "./people";
 import type { Project } from "./records";
@@ -7,9 +8,10 @@ export type ProjectFilter = {
   status: string;
   person: string;
   category: string;
+  subcategory: string;
   donor: string;
-  location: string;
-  group: "status" | "category" | "lead" | "donor" | "location" | "none";
+  country: string;
+  group: "status" | "category" | "lead" | "donor" | "country" | "none";
 };
 
 export const noFilter: ProjectFilter = {
@@ -17,14 +19,15 @@ export const noFilter: ProjectFilter = {
   status: "",
   person: "",
   category: "",
+  subcategory: "",
   donor: "",
-  location: "",
+  country: "",
   group: "status",
 };
 
 /** Everyone named on a project, the lead first. */
 export const projectPeople = (project: Project) =>
-  [project.lead ?? "", ...(project.members ?? [])].filter(
+  [project.lead ?? "", project.coLead ?? "", ...(project.members ?? [])].filter(
     (name, index, all) =>
       name && all.findIndex((other) => samePerson(other, name)) === index,
   );
@@ -66,6 +69,8 @@ export function listProjects(
         project.name,
         project.description,
         project.category,
+        project.subcategory,
+        ...countriesOf(project),
         project.donor,
         project.location,
         ...projectPeople(project),
@@ -78,8 +83,9 @@ export function listProjects(
         words.every((word) => text.includes(word)) &&
         (!filter.status || project.status === filter.status) &&
         (!filter.category || project.category === filter.category) &&
+        (!filter.subcategory || project.subcategory === filter.subcategory) &&
         (!filter.donor || project.donor === filter.donor) &&
-        (!filter.location || project.location === filter.location) &&
+        (!filter.country || countriesOf(project).includes(filter.country)) &&
         (!filter.person ||
           projectPeople(project).some((name) =>
             samePerson(name, filter.person),
@@ -92,8 +98,13 @@ export function listProjects(
 
   const groups = new Map<string, Project[]>();
   for (const project of shown) {
-    const label = project[group] || "Not set";
-    groups.set(label, [...(groups.get(label) ?? []), project]);
+    // A project in two countries is listed under both.
+    const labels =
+      group === "country" ? countriesOf(project) : [project[group] ?? ""];
+    for (const name of labels.length ? labels : [""]) {
+      const label = name || "Not set";
+      groups.set(label, [...(groups.get(label) ?? []), project]);
+    }
   }
   const place = (label: string) =>
     label === "Not set"

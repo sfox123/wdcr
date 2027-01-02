@@ -76,6 +76,9 @@ export function QuickAdd({
         ) : null}
         {tab === "project" ? (
           <ProjectForm
+            partners={(data.partners ?? []).map(
+              (partner) => partner.organisation || partner.name,
+            )}
             projects={projects}
             team={team}
             onSaved={(id) => onDone(tab, id)}

@@ -4,7 +4,7 @@ import { auth } from "@/auth";
 import { colomboDay } from "@/lib/dates";
 import { SampleHub } from "./sample-hub";
 
-export const metadata: Metadata = { title: "WDCR Hub sample" };
+export const metadata: Metadata = { title: "WDCR Action Hub sample" };
 
 /** Invented data only. Open to all on a developer's computer, team only online. */
 export default async function SamplePage() {

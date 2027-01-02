@@ -17,10 +17,18 @@ import {
   Pencil,
   Plus,
 } from "lucide-react";
-import { startTransition, useOptimistic, useState, useTransition } from "react";
+import {
+  startTransition,
+  useOptimistic,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { Avatar } from "@/components/avatar";
 import { Dialog } from "@/components/dialog";
+import { Dictate } from "@/components/dictate";
 import { useHubActions } from "@/components/hub-actions";
+import { Name } from "@/components/names";
 import type { Idea } from "@/lib/data";
 import { personKey } from "@/lib/people";
 import {
@@ -199,7 +207,9 @@ function Note({
     >
       <div className="flex items-center gap-2 text-xs">
         <Avatar name={idea.by} size={22} />
-        <span className="min-w-0 flex-1 truncate">{idea.by}</span>
+        <span className="min-w-0 flex-1 truncate">
+          <Name of={idea.by} />
+        </span>
         <button
           ref={setActivatorNodeRef}
           type="button"
@@ -272,6 +282,7 @@ function IdeaDialog({
   onClose: () => void;
 }) {
   const { saveIdea, removeIdea } = useHubActions();
+  const words = useRef<HTMLTextAreaElement>(null);
   const [message, setMessage] = useState("");
   const [saving, startSaving] = useTransition();
   const finish = (work: () => Promise<boolean>) =>
@@ -301,6 +312,7 @@ function IdeaDialog({
         <label>
           Your idea
           <textarea
+            ref={words}
             name="text"
             required
             rows={4}
@@ -309,6 +321,14 @@ function IdeaDialog({
             className="field mt-1.5"
           />
         </label>
+        <Dictate
+          onWords={(said) => {
+            if (words.current)
+              words.current.value = `${words.current.value} ${said}`
+                .trim()
+                .slice(0, 280);
+          }}
+        />
         <fieldset>
           <legend>Colour</legend>
           <div className="mt-2 flex gap-3">

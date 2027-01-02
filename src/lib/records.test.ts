@@ -1,13 +1,19 @@
 import { describe, expect, it } from "vitest";
+import { countriesOf, countryNames, mapPoint, placeOf } from "./countries";
 import { listProjects, noFilter, projectsOf } from "./project-list";
 import {
+  articleSchema,
   checkDelete,
+  daysOf,
+  editArticle,
   editProfile,
   editProject,
   editTask,
   type Project,
+  partnerSchema,
   profileSchema,
   projectSchema,
+  sumDays,
   taskSchema,
 } from "./records";
 import { sampleHub } from "./sample-data";
@@ -50,6 +56,10 @@ describe("projects", () => {
     expect(edit("Mia Member", { lead: "Mia Member" })).toEqual({
       error: "lead_only",
     });
+    // Otherwise a member could make themselves the one who approves.
+    expect(
+      edit("Mia Member", { lead: "Lee Lead", coLead: "Mia Member" }),
+    ).toEqual({ error: "lead_only" });
     expect(edit("Lee Lead", { lead: "Mia Member" })).toMatchObject({
       next: { lead: "Mia Member" },
     });
@@ -116,17 +126,91 @@ describe("tasks shared by several people", () => {
   });
 });
 
+describe("countries", () => {
+  it("reads country names out of older places", () => {
+    expect(countriesOf({ location: "Anuradhapura, Sri Lanka" })).toEqual([
+      "Sri Lanka",
+    ]);
+    expect(countriesOf({ location: "Papua New Guinea" })).toEqual([
+      "Papua New Guinea",
+    ]);
+    expect(countriesOf({ location: "Nigeria" })).toEqual(["Nigeria"]);
+    expect(countriesOf({ location: "Tamil Nadu" })).toEqual([]);
+    expect(
+      placeOf({ location: "Anuradhapura", countries: ["Sri Lanka"] }),
+    ).toBe("Anuradhapura, Sri Lanka");
+    for (const name of countryNames) expect(mapPoint(name)).not.toBeNull();
+  });
+});
+
 describe("staff time", () => {
+  it("counts in days, and reads the old percentages", () => {
+    expect(daysOf({ percent: 50 })).toBe(110);
+    expect(sumDays([{ days: 20.5 }, { days: 0.5 }])).toBe(21);
+    const days = (value: number) =>
+      profileSchema.safeParse({
+        person: "Ann Person",
+        time: [{ project: "p", days: value }],
+      }).success;
+    expect([days(0.5), days(20), days(0.3), days(0)]).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
+  });
+
   const time = profileSchema.parse({
     person: "Ann Person",
     title: "Researcher",
-    time: [{ project: "p", percent: 60 }],
+    time: [{ project: "p", days: 60.5 }],
   });
   it("is changed by that person or an administrator only", () => {
     const by = (who: Actor) => editProfile(undefined, time, who, now);
     expect(by(actor("Ann Person"))).toHaveProperty("next");
     expect(by(actor("Other Body", true))).toHaveProperty("next");
     expect(by(actor("Other Body"))).toEqual({ error: "not_allowed" });
+  });
+});
+
+describe("papers and partners", () => {
+  it("can be corrected by anyone, without losing who added it", () => {
+    const first = editArticle(
+      undefined,
+      articleSchema.parse({ title: "A paper" }),
+      actor("Ann Person"),
+      now,
+      "a",
+    );
+    if ("error" in first) throw new Error(first.error);
+    const next = editArticle(
+      first.next,
+      articleSchema.parse({
+        id: "a",
+        seen: first.next.updatedAt,
+        title: "A better paper",
+      }),
+      actor("Bo Helper"),
+      now,
+      "a",
+    );
+    expect(next).toMatchObject({
+      next: {
+        title: "A better paper",
+        by: "Ann Person",
+        updatedBy: "Bo Helper",
+      },
+    });
+    expect(
+      articleSchema.safeParse({ title: "A paper", link: "javascript:alert(1)" })
+        .success,
+    ).toBe(false);
+  });
+  it("needs a person or an organisation", () => {
+    expect(partnerSchema.safeParse({ country: "Nepal" }).success).toBe(false);
+    expect(partnerSchema.safeParse({ organisation: "Office" }).success).toBe(
+      true,
+    );
   });
 });
 
@@ -140,10 +224,9 @@ describe("finding projects", () => {
       group: "category",
     });
     expect(groups.map((group) => group.label)).toEqual([
-      "Data",
-      "Drought",
-      "Floods",
-      "Mapping",
+      "Environment",
+      "Innovation & Technology",
+      "Risks",
     ]);
     const found = listProjects(data.projects, {
       ...noFilter,
@@ -151,6 +234,25 @@ describe("finding projects", () => {
       group: "none",
     });
     expect(found[0].projects.map((item) => item.id)).toEqual(["flood"]);
+  });
+
+  it("finds projects by topic and by each of their countries", () => {
+    const ids = (over: object) =>
+      listProjects(data.projects, {
+        ...noFilter,
+        group: "none",
+        ...over,
+      })[0].projects.map((item) => item.id);
+    expect(ids({ text: "capacity building" })).toEqual(["school"]);
+    expect(ids({ country: "India" })).toEqual(["flood"]);
+    const groups = listProjects(data.projects, {
+      ...noFilter,
+      group: "country",
+    });
+    expect(
+      groups.find((group) => group.label === "Sri Lanka")?.projects,
+    ).toHaveLength(3);
+    expect(groups.find((group) => group.label === "Nepal")).toBeTruthy();
   });
 
   it("links people through teams, work and staff time", () => {

@@ -5,18 +5,24 @@ import type { z } from "zod";
 import { Dashboard } from "@/components/dashboard";
 import { type HubActions, HubActionsProvider } from "@/components/hub-actions";
 import type { HubExport, Idea } from "@/lib/data";
+import { uploadLimits } from "@/lib/files";
 import { displayName, personKey } from "@/lib/people";
 import {
+  aboutSchema,
+  articleSchema,
   checkDelete,
   deliverableSchema,
   type Edit,
+  editArticle,
   editDeliverable,
   editNote,
+  editPartner,
   editProfile,
   editProject,
   editSession,
   editTask,
   noteSchema,
+  partnerSchema,
   profileSchema,
   projectSchema,
   type Saved,
@@ -53,7 +59,14 @@ export function SampleHub({
     const save = <S extends z.ZodType, T>(
       schema: S,
       input: unknown,
-      list: "projects" | "deliverables" | "tasks" | "meetings" | "sessions",
+      list:
+        | "projects"
+        | "deliverables"
+        | "tasks"
+        | "meetings"
+        | "sessions"
+        | "articles"
+        | "partners",
       edit: (value: z.output<S>, id: string) => Edit<T>,
       more?: (value: z.output<S>, id: string) => Partial<HubExport>,
     ): Saved => {
@@ -183,6 +196,32 @@ export function SampleHub({
             id,
           ),
         ),
+      saveArticle: async (input) =>
+        save(articleSchema, input, "articles", (value, id) =>
+          editArticle(
+            find(data.articles, input.id),
+            value,
+            actor,
+            new Date(),
+            id,
+          ),
+        ),
+      savePartner: async (input) =>
+        save(partnerSchema, input, "partners", (value, id) =>
+          editPartner(
+            find(data.partners, input.id),
+            value,
+            actor,
+            new Date(),
+            id,
+          ),
+        ),
+      saveAbout: async (input) => {
+        const parsed = aboutSchema.safeParse(input);
+        if (!parsed.success) return { ok: false, error: "invalid" };
+        setData((current) => ({ ...current, about: parsed.data.text }));
+        return { ok: true, id: "about" };
+      },
       saveProfile: async (input) => {
         const parsed = profileSchema.safeParse(input);
         if (!parsed.success) return { ok: false, error: "invalid" };
@@ -214,6 +253,8 @@ export function SampleHub({
           task: "tasks",
           note: "meetings",
           session: "sessions",
+          article: "articles",
+          partner: "partners",
         }[kind] as "projects";
         setData((current) => ({
           ...current,
@@ -239,7 +280,7 @@ export function SampleHub({
         setData((current) => ({ ...current, avatars: [{ person, seed }] }));
         return true;
       },
-      saveEvent: async ({ id, ...input }) => {
+      saveEvent: async ({ id, email: _, ...input }) => {
         setData((current) => ({
           ...current,
           events: id
@@ -302,10 +343,10 @@ export function SampleHub({
       // The sample shows example summaries and never calls the AI.
       summarise: async () => "off",
       // The file never leaves the browser; only its name is shown.
-      upload: async (file) => ({
-        name: file.name,
-        url: "https://example.org/sample",
-      }),
+      upload: async (file, kind = "attachment") => {
+        if (file.size > uploadLimits[kind]) throw new Error("too_large");
+        return { name: file.name, url: "https://example.org/sample" };
+      },
     };
   }, [data, userName, scenes]);
 

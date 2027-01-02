@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { Avatar } from "@/components/avatar";
 import { Dialog } from "@/components/dialog";
 import { useHubActions } from "@/components/hub-actions";
+import { Name, useShortName } from "@/components/names";
 import type { HubExport, TeamEvent } from "@/lib/data";
 import { formatDay } from "@/lib/dates";
 import { canManage, eventKinds, eventSchema } from "@/lib/team-items";
@@ -64,7 +65,7 @@ export function EventDialog({
                   className="flex items-center gap-2 rounded-full bg-[var(--sunk)] py-1 pl-1 pr-3"
                 >
                   <Avatar name={name} size={24} />
-                  {name}
+                  <Name of={name} />
                 </span>
               ))
             : "Not set"}
@@ -86,7 +87,9 @@ export function EventDialog({
           <ExternalLink size={15} aria-hidden="true" />
         </a>
       ) : null}
-      <p className="mt-5 text-xs text-[var(--muted)]">Added by {event.by}</p>
+      <p className="mt-5 text-xs text-[var(--muted)]">
+        Added by <Name of={event.by} />
+      </p>
       {canManage(event, actor) ? (
         <button
           type="button"
@@ -113,6 +116,7 @@ function EventForm({
   actor: Actor;
   onClose: () => void;
 }) {
+  const short = useShortName();
   const { saveEvent, removeEvent } = useHubActions();
   const [message, setMessage] = useState("");
   const [saving, startSaving] = useTransition();
@@ -142,6 +146,7 @@ function EventForm({
             project: text("project"),
             people: form.getAll("people"),
             notes: text("notes"),
+            email: text("email"),
           });
           if (!parsed.success) {
             setMessage(
@@ -243,7 +248,7 @@ function EventForm({
                   defaultChecked={event?.people.includes(name)}
                   className="h-4 w-4 accent-[var(--accent)]"
                 />
-                {name}
+                {short(name)}
               </label>
             ))}
           </div>
@@ -257,6 +262,18 @@ function EventForm({
             defaultValue={event?.notes}
             className="field mt-1.5"
           />
+        </label>
+        <label>
+          Email the details to
+          <select
+            name="email"
+            defaultValue={event ? "nobody" : "people"}
+            className="field mt-1.5"
+          >
+            <option value="people">The people going</option>
+            <option value="everyone">Everyone in the group</option>
+            <option value="nobody">Nobody</option>
+          </select>
         </label>
         <div className="flex flex-wrap items-center gap-3">
           <button

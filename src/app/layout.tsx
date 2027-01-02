@@ -5,7 +5,7 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], variable: "--font-body" });
 
 export const metadata: Metadata = {
-  title: "WDCR Hub",
+  title: "WDCR Action Hub",
   description: "One colorful place for WDCR projects, work and decisions.",
 };
 

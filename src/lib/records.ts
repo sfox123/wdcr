@@ -1,5 +1,11 @@
 import { z } from "zod";
-import type { BoardSession, HubExport, Profile } from "./data";
+import type {
+  Article,
+  BoardSession,
+  HubExport,
+  Partner,
+  Profile,
+} from "./data";
 import { displayName, personKey, samePerson } from "./people";
 import { canManage } from "./team-items";
 import {
@@ -46,6 +52,24 @@ export const noteKinds = [
   "Collaboration discussion",
   "Other",
 ];
+export const articleStages = [
+  "Idea",
+  "Writing",
+  "Internal review",
+  "Submitted",
+  "In revision",
+  "Accepted",
+  "Published",
+];
+
+/** Working days in a year, shared out between projects. */
+export const YEAR_DAYS = 220;
+export const daysOf = (row: { days?: number; percent?: number }) =>
+  row.days ?? Math.round(((row.percent ?? 0) * YEAR_DAYS) / 100);
+/** Totals of half days, without rounding errors. */
+export const sumDays = (rows: Array<{ days?: number; percent?: number }>) =>
+  rows.reduce((sum, row) => sum + daysOf(row), 0);
+
 export const notePlaces = ["In person", "Teams", "Zoom", "Other"];
 
 const id = z.string().min(1).max(80);
@@ -55,6 +79,9 @@ const day = z.union([z.literal(""), z.iso.date()]).default("");
 const percent = z.number().int().min(0).max(100);
 const rows = (max: number) =>
   z.array(z.string().trim().min(1).max(max)).max(60).default([]);
+const link = z
+  .union([z.literal(""), z.url({ protocol: /^https$/ }).max(2000)])
+  .default("");
 /** Sent when editing, so nobody overwrites a change they have not seen. */
 const editing = { id: id.optional(), seen: z.string().max(40).optional() };
 
@@ -65,12 +92,16 @@ export const projectSchema = z
     description: text(4000),
     status: text(40),
     category: text(80),
+    subcategory: text(80),
     lead: text(120),
+    leadOutside: z.boolean().default(false),
+    coLead: text(120),
     members: rows(120),
     start: day,
     end: day,
     donor: text(180),
     budget: text(80),
+    countries: rows(80),
     location: text(180),
     partners: rows(180),
     consultants: rows(180),
@@ -135,7 +166,7 @@ export const profileSchema = z.object({
         .object({
           project: z.string().max(80).default(""),
           label: text(80),
-          percent: percent.min(1),
+          days: z.number().multipleOf(0.5).min(0.5).max(366),
         })
         .refine((row) => row.project || row.label),
     )
@@ -151,25 +182,62 @@ export const sessionSchema = z.object({
 });
 export type SessionInput = z.input<typeof sessionSchema>;
 
+export const articleSchema = z.object({
+  ...editing,
+  title: z.string().trim().min(2).max(300),
+  journal: text(180),
+  lead: text(120),
+  coAuthors: rows(120),
+  deadline: day,
+  stage: z.enum(articleStages).default("Idea"),
+  link,
+  reviewers: rows(120),
+  project: z.string().max(80).default(""),
+  notes: text(4000),
+});
+export type ArticleInput = z.input<typeof articleSchema>;
+
+export const partnerSchema = z
+  .object({
+    ...editing,
+    name: text(120),
+    organisation: text(180),
+    department: text(180),
+    role: text(120),
+    country: text(80),
+    email: z.union([z.literal(""), z.email().max(200)]).default(""),
+    phone: text(60),
+    link,
+    projects: rows(80),
+    notes: text(4000),
+  })
+  .refine(({ name, organisation }) => name || organisation);
+export type PartnerInput = z.input<typeof partnerSchema>;
+
+export const aboutSchema = z.object({ text: text(6000) });
+
 export const recordKinds = [
   "project",
   "deliverable",
   "task",
   "note",
   "session",
+  "article",
+  "partner",
 ] as const;
 export type RecordKind = (typeof recordKinds)[number];
 
 export const recordErrors = {
   not_allowed:
     "You cannot change this. Ask the project lead or an administrator.",
-  lead_only: "Only the current lead or an administrator can change the lead.",
+  lead_only:
+    "Only the current lead or an administrator can change the lead or co-lead.",
   changed_elsewhere:
     "Someone else just changed this. Copy anything you need, refresh the page and try again.",
   has_work: "This still has deliverables or tasks. Delete or move those first.",
   not_found: "This no longer exists. Refresh the page.",
   invalid:
-    "Check the form. Names need at least 2 letters, and an end date cannot be before the start.",
+    "Check the form. Names need at least 2 letters, links must start with https://, and an end date cannot be before the start.",
   failed: "That did not save. Check your connection and try again.",
 } as const;
 export type RecordError = keyof typeof recordErrors;
@@ -216,7 +284,9 @@ export function editProject(
   const lead = before.lead || before.owner || "";
   if (
     lead &&
-    !samePerson(lead, fields.lead) &&
+    (!samePerson(lead, fields.lead) ||
+      Boolean(before.leadOutside) !== fields.leadOutside ||
+      (before.coLead ?? "") !== fields.coLead) &&
     !actor.isAdmin &&
     !leadsProject(before, actor)
   )
@@ -391,6 +461,44 @@ export function editSession(
   };
 }
 
+/** Papers and partners belong to the team: anyone may correct them. */
+function editShared<T extends Article | Partner>(
+  before: T | undefined,
+  input: object & { id?: string; seen?: string },
+  actor: Actor,
+  now: Date,
+  newId: string,
+): Edit<T> {
+  const { id: _, seen, ...fields } = input;
+  if (stale(before, seen)) return { error: "changed_elsewhere" };
+  return {
+    next: {
+      ...(before ?? {
+        id: newId,
+        by: displayName(actor.name),
+        byEmail: actor.email,
+        createdAt: now.toISOString(),
+      }),
+      ...fields,
+      ...stamp(actor, now),
+    } as T,
+  };
+}
+export const editArticle = (
+  before: Article | undefined,
+  input: z.output<typeof articleSchema>,
+  actor: Actor,
+  now: Date,
+  newId: string,
+) => editShared<Article>(before, input, actor, now, newId);
+export const editPartner = (
+  before: Partner | undefined,
+  input: z.output<typeof partnerSchema>,
+  actor: Actor,
+  now: Date,
+  newId: string,
+) => editShared<Partner>(before, input, actor, now, newId);
+
 /** Null if this person may delete the record now. */
 export function checkDelete(
   data: HubExport,
@@ -441,6 +549,11 @@ export function checkDelete(
         samePerson(note.authorName, actor.name),
     );
   }
-  const session = find(data.sessions);
-  return session ? allow(canManage(session, actor)) : "not_found";
+  const item =
+    kind === "article"
+      ? find(data.articles)
+      : kind === "partner"
+        ? find(data.partners)
+        : find(data.sessions);
+  return item ? allow(canManage(item, actor)) : "not_found";
 }

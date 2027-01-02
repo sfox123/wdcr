@@ -10,16 +10,19 @@ import {
 import type { z } from "zod";
 import { dynamo, dynamoTable } from "@/lib/aws";
 import { loadAwsHubData } from "@/lib/aws-data";
-import type { BoardSession, Profile } from "@/lib/data";
-import { notifyAssigned } from "@/lib/notify";
+import type { Article, BoardSession, Partner, Profile } from "@/lib/data";
+import { notifyAssigned, notifyReviewers } from "@/lib/notify";
 import { displayName, personKey, samePerson } from "@/lib/people";
 import {
+  type articleSchema,
   checkDelete,
   type Deliverable,
   type deliverableSchema,
   type Edit,
+  editArticle,
   editDeliverable,
   editNote,
+  editPartner,
   editProfile,
   editProject,
   editSession,
@@ -27,6 +30,7 @@ import {
   type Note,
   type noteSchema,
   type Project,
+  type partnerSchema,
   type profileSchema,
   type projectSchema,
   type RecordError,
@@ -46,6 +50,8 @@ const prefixes: Record<RecordKind, string> = {
   task: "TASK",
   note: "NOTE",
   session: "SESSION",
+  article: "ARTICLE",
+  partner: "PARTNER",
 };
 const no = (error: RecordError): Saved => ({ ok: false, error });
 
@@ -219,6 +225,52 @@ export async function saveSession(
   return write<BoardSession>(`SESSION#${id}`, id, Boolean(input.id), (before) =>
     editSession(before, input, actor, new Date(), id),
   );
+}
+
+export async function saveArticle(
+  input: z.output<typeof articleSchema>,
+  actor: Actor,
+): Promise<Saved> {
+  const id = input.id ?? randomUUID();
+  let asked: string[] = [];
+  const saved = await write<Article>(
+    `ARTICLE#${id}`,
+    id,
+    Boolean(input.id),
+    (before) => {
+      asked = input.reviewers.filter(
+        (name) => !before?.reviewers.some((old) => samePerson(old, name)),
+      );
+      return editArticle(before, input, actor, new Date(), id);
+    },
+  );
+  if (saved.ok && asked.length)
+    await notifyReviewers({ ...input, id, reviewers: asked, by: actor.name });
+  return saved;
+}
+
+export async function savePartner(
+  input: z.output<typeof partnerSchema>,
+  actor: Actor,
+): Promise<Saved> {
+  const id = input.id ?? randomUUID();
+  return write<Partner>(`PARTNER#${id}`, id, Boolean(input.id), (before) =>
+    editPartner(before, input, actor, new Date(), id),
+  );
+}
+
+export async function saveAbout(
+  { text }: { text: string },
+  actor: Actor,
+): Promise<Saved> {
+  if (!actor.isAdmin) return no("not_allowed");
+  return write<object>("ABOUT#group", "about", false, () => ({
+    next: {
+      text,
+      updatedAt: new Date().toISOString(),
+      updatedBy: displayName(actor.name),
+    },
+  }));
 }
 
 /** Hides a record from the hub. It stays in the database and can come back. */

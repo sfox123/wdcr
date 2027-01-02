@@ -46,7 +46,7 @@ Treat this as the parity checklist.
 - **AI:** pull summary, decisions and actions from notes, **with human review before saving**; draft a status report of about 200 words for a project.
 - **People:** each person's deliverables and open actions.
 - Live updates between users, dark mode, mobile layout.
-- Footer credit: "Developed by Giriraj Amarnath, IWMI".
+- Footer: "Water Data for Climate Resilience Research Group (WDCR) · Developed by Giriraj Amarnath". The product is called **WDCR Action Hub**; the screens carry no IWMI name or logo.
 
 ---
 
@@ -96,7 +96,7 @@ The group already runs a weekly roundtable, so build on a **weekly cycle with a 
 
 ### 4.3 Rules
 
-- **Board columns:** Pending · Doing · Blocked · Submitted · Done, for tasks only; deliverables are managed on the project page and the Deliverables page. Filter by person or project. Cards can be dragged by mouse, touch or keyboard, or moved from the card's panel. Blocked needs a reason, Submitted needs a note (and a file or link for a deliverable), and Done is reached only through approval. The "This week" cycle is added in phase 4.
+- **Board columns:** Pending · Doing · Blocked · Submitted · Done, for tasks only; deliverables are managed on the project page. Filter by person or project. Cards can be dragged by mouse, touch or keyboard, or moved from the card's panel. Blocked needs a reason, Submitted needs a note (and a file or link for a deliverable), and Done is reached only through approval. The "This week" cycle is added in phase 4.
 - **Work in progress limit:** 3 actions in progress per person. Warn, never block.
 - **Blocked is a flag with a reason,** separate from status. It goes to the top of the Overview.
 - **Health is separate from status:** On track, At risk, Off track. Overdue is calculated, never typed.
@@ -721,25 +721,29 @@ After each migration, run `supabase gen types typescript` into `src/lib/database
 
 "Lead" and "approver" apply per project to a member; neither is a global role. The group leader is an admin. **Self-approval** is allowed for approvers, because the group leader owns deliverables himself, but it is recorded and shown as "Approved by the owner".
 
+**Built rule (31 Dec 2026, asked for by the group leader):** finished work goes to the project lead. The lead or co-lead approves or returns it. When the lead is outside the team and there is a co-lead, the co-lead approves. An admin approves only when the project has nobody who can. Work with no project is approved by whoever created it or an admin. Only the lead, the co-lead or an admin can change who leads a project, so nobody can make themselves the approver of their own work.
+
 Translate database errors into plain sentences: `not_allowed`, `checklist_incomplete`, `file_required`, `comment_required`, `not_in_review`, `cycle_closed`, `already_sent`, `bad_status`.
 
 ---
 
 ## 9. Screens
 
-Navigation: Overview · My work · Board · Calendar · Whiteboard · Roundtable · Projects · Notes · People · Insights. Global search and **Quick add** (`Ctrl+K`) everywhere. Decisions sit under Notes. Admin and Help sit in the user menu.
+Navigation: Overview · People · Projects · Board · Calendar · Journal · Notes · Whiteboard · Partners. Global search and **Quick add** everywhere. Deliverables have no page of their own; they are inside their project. Not built yet: My work, Roundtable, Insights.
 
-- **Overview.** "Needs attention" first, then KPI tiles, "Coming up", then charts. Attention order: awaiting *my* approval, blocked, overdue, at risk, report due, quiet. Every tile and chart segment opens the filtered list behind it.
+- **Overview.** The landing page: hub name, group name and a text about the group (an admin edits it in place; until then it shows the introduction Giriraj Amarnath shared), what the group works on, its place in IWMI and CGIAR, its flagship platforms (fixed text in `about-group.tsx`), how to use the hub, a world map "Where are we working?" with a dot per country that opens its projects, the team (each face opens People), then the forecast, "Needs attention", tiles, "Coming up" and charts. Attention order: awaiting approval, blocked, overdue, at risk, report due, quiet.
 - **My work.** My actions this week, my deliverables, my check-in, items returned to me. Default page for members; admins land on Overview.
 - **Board.** Section 4.3. A card opens a panel with content, updates, files, approval and history.
-- **Calendar.** Day, week and month. Shows due dates, events, meetings, reports and project dates, with filters. **Events** (conference, workshop and so on) have a type, start and optional end (60 days at most), place, link, project and who is going. The person who added an event, or an admin, can change or delete it. Records have dates but no times, so there is no hour grid.
-- **Whiteboard.** Two tabs. **Brainstorms** are saved full-screen sessions (Excalidraw) that start from one idea or question: sticky notes with the author's name, pen, shapes and text. Several people can work on one at the same time; changes are merged every few seconds. No images or embeds. **Idea wall** keeps the quick shared notes: anyone can add, move and like; only the author or an admin can edit or delete. **Brainstorm** opens a session from an idea, and **Make a task** turns it into a task.
+- **Calendar.** Day, week, month, and a list by month. An event over several days is one bar. Shows due dates, paper deadlines, events, meetings, reports and project dates, with filters. **Events** (conference, workshop and so on) have a type, start and optional end (60 days at most), place, link, project and who is going. The person who added an event, or an admin, can change or delete it. Records have dates but no times, so there is no hour grid. Saving an event can email its details to the people going, to everyone, or to nobody; an edit emails nobody unless chosen.
+- **Whiteboard.** Two tabs. **Brainstorms** are saved full-screen sessions (Excalidraw) that start from one idea or question: sticky notes with the author's name, pen, shapes and text. Several people can work on one at the same time; changes are merged every few seconds. No images or embeds. **Idea wall** keeps the quick shared notes: anyone can add, move and like; only the author or an admin can edit or delete. **Brainstorm** opens a session from an idea, and **Make a task** turns it into a task. A note or idea can be spoken instead of typed; only the words are kept.
 - **Roundtable.** Full-screen agenda, one item at a time, previous/next keys, quick edit of owner, date and blocker, and "Add decision". Ends with "Close week".
 - **Projects.** Clickable cards with search, filters (status, person, category, donor, location) and grouping, built for 100 or more projects.
-- **Project.** One page with everything, editable in place: description, status, category, lead, team members, dates, donor, budget, location, reporting, partners, consultants, outputs, impact with percent reached, timeline, deliverables (each with a budget and its table of tasks: team, progress trail, status), staff time, meetings, brainstorms, files, events and latest updates. Only the name is required; unknown values show "Not set". The lead, creator, team members and admins can edit; only the lead or an admin can change the lead or approve. If two people edit at once, the second is warned and nothing is overwritten.
+- **Project.** One page with everything, editable in place: description, status, category, lead, team members, dates, donor, budget, location, reporting, partners, consultants, outputs, impact with percent reached, timeline, deliverables (each with a budget and its table of tasks: team, progress trail, status), staff time, meetings, brainstorms, files, events and latest updates. Only the name is required; unknown values show "Not set". The lead, creator, team members and admins can edit; only the lead or an admin can change the lead or approve. If two people edit at once, the second is warned and nothing is overwritten. Category and subcategory come from iwmi.org/topics (`src/lib/topics.ts`), or free text. Location is countries plus a place. The lead may be someone outside the team, with a co-lead. "Planned" covers concepts.
 - **Notes and meetings.** **Start meeting** listens through this device's microphone and turns speech into text with the browser's speech service (Chrome or Edge; the sound goes to Google or Microsoft, and the screen says so). Stopping opens an editable note. Keeping the sound recording is optional, and it plays back from the note. Unsaved text is kept on the device. Every signed-in person can read and edit notes.
-- **People.** Cards with title, projects, and staff time as a percentage per project or other work. Each person edits their own card; an admin can edit all.
+- **People.** Cards with title, projects, and staff time in days per project or other work, out of 220 working days a year. Long lists fold after five. Each person edits their own card and can add a new project from it; an admin can edit all. Other screens show first names only.
 - **Deliverable panel.** Checklist, updates, files, approval history. Large "Post update" button.
+- **Journal.** Papers with title, journal, lead author, co-authors (inside or outside the team), stage, deadline, link to the draft, project and the colleagues asked to review. Filter by stage and person.
+- **Partners.** Contact, organisation, position, country, email, link and projects. Search, and filter by country. Partners named on a project but without details are offered for adding. Real contact details live in the database only, never in the code.
 - **Notes.** List with search, kind and project filters. Full page per note with summary, decisions, actions and the original text. Unsaved input is kept in the browser as a draft.
 - **People.** Current view, plus work in progress. No scores.
 - **Insights.** Flow measures from section 4.3. Show "Not enough data yet" below 5 finished items.
@@ -820,10 +824,10 @@ Server-gathered facts only: project details, deliverable states, latest updates,
 | Report reminder | 7 days and 1 day before | To the project lead |
 
 - **Channels:** Teams through a Workflows webhook for the group channel; email for personal messages. One setting per person to turn off digests.
-- **Built so far:** creating a task or deliverable emails its owner through the SNS topic (`src/lib/notify.ts`). Each person needs a confirmed subscription with the filter `{"recipient": ["their address"]}`; without a filter they receive everyone's messages.
+- **Built so far:** creating a task or deliverable emails its owner; submitting work emails whoever approves it; an event emails the people chosen; asking for a review emails the new reviewers. All go through the SNS topic (`src/lib/notify.ts`). Each person needs a confirmed subscription with the filter `{"recipient": ["their address"]}`; without a filter they receive everyone's messages.
 - Cron runs in UTC: 08:30 in Colombo is `0 3 * * 1`. Protect the routes with `CRON_SECRET`, and record each send so a retry never sends twice.
 - **SharePoint:** store links in the first release. A file picker through Microsoft Graph is phase 5 and needs tenant administrator consent.
-- **Files:** upload straight from the browser to Supabase Storage with a signed URL, because hosting limits request size. Allow pdf, docx, xlsx, pptx, csv, txt, md, json and images up to 50 MB. Serve through short-lived signed URLs.
+- **Files:** the browser uploads straight to storage with a signed URL that fixes the size, type and encryption, because hosting limits request size. Attachments up to 5 MB; anything bigger is a SharePoint or OneDrive link. Meeting recordings up to 25 MB. Limits are in `src/lib/files.ts`. Serve through short-lived signed URLs.
 
 **Live updates:** subscribe once in the hub layout to the private channel `hub`, call `supabase.realtime.setAuth()` first, and on `changed` run `router.refresh()` after a 500 ms delay. Do not refresh over an open form.
 

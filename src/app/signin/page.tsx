@@ -21,7 +21,7 @@ export default async function SignInPage({
           <Logo size={64} />
         </div>
         <h1 className="heading text-4xl font-semibold tracking-tight">
-          Welcome to the Hub
+          Welcome to the WDCR Action Hub
         </h1>
         <p className="mt-3 leading-7 text-[var(--muted)]">
           Sign in with your CGIAR Microsoft account. Access is limited to the

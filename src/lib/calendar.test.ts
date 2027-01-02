@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { choose, defaultSeed } from "./avatar";
-import { calendarEvents } from "./calendar";
+import { type CalendarEvent, calendarEvents, weekBars } from "./calendar";
 import { addDays, addMonths, monthDays, weekDays } from "./dates";
 
 describe("calendar days", () => {
@@ -51,6 +51,28 @@ describe("calendar events", () => {
       [],
     );
     expect(events.map((event) => event.type)).toEqual(["meeting", "project"]);
+  });
+});
+
+describe("bars in a week", () => {
+  const event = (id: string, day: string, end = day) =>
+    ({ id, day, end }) as CalendarEvent;
+  it("draws a long event once and keeps others clear of it", () => {
+    const week = weekDays("2027-01-06");
+    const bars = weekBars(
+      [
+        event("before", "2026-12-20", "2027-01-05"),
+        event("one", "2027-01-05"),
+        event("long", "2027-01-06", "2027-01-08"),
+        event("after", "2027-01-20"),
+      ],
+      week,
+    );
+    expect(bars.map((b) => [b.event.id, b.from, b.span, b.lane])).toEqual([
+      ["before", 0, 2, 0],
+      ["one", 1, 1, 1],
+      ["long", 2, 3, 0],
+    ]);
   });
 });
 

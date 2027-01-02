@@ -4,11 +4,13 @@ import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useState } from "react";
 import { Avatar } from "@/components/avatar";
 import { EventDialog } from "@/components/event-dialog";
+import { Name } from "@/components/names";
 import {
   type CalendarEvent,
   calendarEvents,
   type EventType,
   eventTypes,
+  weekBars,
 } from "@/lib/calendar";
 import type { HubExport } from "@/lib/data";
 import {
@@ -21,15 +23,19 @@ import {
 } from "@/lib/dates";
 import type { Actor, WorkItem } from "@/lib/work";
 
-type Mode = "day" | "week" | "month";
+type Mode = "day" | "week" | "month" | "list";
 const modes: Array<{ id: Mode; label: string }> = [
   { id: "day", label: "Daily" },
   { id: "week", label: "Weekly" },
   { id: "month", label: "Monthly" },
+  { id: "list", label: "List" },
 ];
-const CELL_LIMIT = 3;
+/** Rows of events in a month cell before "2 more". */
+const LANES = 3;
 const tintOf = (type: EventType) =>
   eventTypes.find((item) => item.id === type)?.tint;
+const shortDay = (day: string) =>
+  formatDay(day, { day: "numeric", month: "short" });
 const longDay = (day: string) =>
   formatDay(day, { weekday: "long", day: "numeric", month: "long" });
 
@@ -64,8 +70,11 @@ export function Calendar({
         .toLowerCase()
         .includes(query.toLowerCase()),
   );
-  const on = (date: string) => events.filter((event) => event.day === date);
-  const next = events.find((event) => event.day >= today && !event.done);
+  const on = (date: string) =>
+    events.filter((event) => event.day <= date && event.end >= date);
+  const next = events.find((event) => event.end >= today && !event.done);
+  const monthly = mode === "month" || mode === "list";
+  const inMonth = (date: string) => date.startsWith(day.slice(0, 7));
   const open = (event: CalendarEvent) =>
     event.target === "event"
       ? setEditing(event.id)
@@ -73,18 +82,17 @@ export function Calendar({
   const editingEvent = data.events?.find((event) => event.id === editing);
   const step = (by: number) =>
     setDay(
-      mode === "month"
+      monthly
         ? addMonths(day, by)
         : addDays(day, mode === "week" ? by * 7 : by),
     );
 
   const week = weekDays(day);
-  const title =
-    mode === "month"
-      ? formatDay(day, { month: "long", year: "numeric" })
-      : mode === "day"
-        ? formatDay(day, { day: "numeric", month: "long", year: "numeric" })
-        : `${formatDay(week[0], { day: "numeric", month: "short" })} – ${formatDay(week[6], { day: "numeric", month: "short", year: "numeric" })}`;
+  const title = monthly
+    ? formatDay(day, { month: "long", year: "numeric" })
+    : mode === "day"
+      ? formatDay(day, { day: "numeric", month: "long", year: "numeric" })
+      : `${formatDay(week[0], { day: "numeric", month: "short" })} – ${formatDay(week[6], { day: "numeric", month: "short", year: "numeric" })}`;
 
   return (
     <div className="mt-6 grid gap-4 xl:grid-cols-[17rem_minmax(0,1fr)]">
@@ -92,7 +100,7 @@ export function Calendar({
         <MiniMonth
           day={day}
           today={today}
-          busy={new Set(events.map((event) => event.day))}
+          busy={new Set(monthDays(day).filter((date) => on(date).length > 0))}
           onPick={(date) => {
             setDay(date);
             if (mode === "month" && !date.startsWith(day.slice(0, 7))) return;
@@ -112,12 +120,13 @@ export function Calendar({
                 {next.title}
               </span>
               <span className="mt-1 block text-sm">
-                {next.detail} · {relativeDay(today, next.day)}
+                {next.detail} ·{" "}
+                {next.day < today ? "on now" : relativeDay(today, next.day)}
               </span>
               {next.person ? (
                 <span className="mt-4 flex items-center gap-2 text-sm">
                   <Avatar name={next.person} size={30} />
-                  {next.person}
+                  <Name of={next.person} />
                 </span>
               ) : null}
             </button>
@@ -225,69 +234,97 @@ export function Calendar({
                 <span key={date}>{formatDay(date, { weekday: "short" })}</span>
               ))}
             </div>
-            <div className="grid grid-cols-7 gap-1 sm:gap-2">
-              {monthDays(day).map((date) => {
-                const list = on(date);
-                const extra = list.length - CELL_LIMIT;
+            <div className="space-y-1 sm:space-y-2">
+              {chunk(monthDays(day)).map((days) => {
+                const bars = weekBars(events, days);
                 return (
                   <div
-                    key={date}
-                    className={`min-h-16 min-w-0 rounded-2xl p-1 md:min-h-28 md:p-1.5 ${date === today ? "bg-[var(--accent-soft)]" : "bg-[var(--sunk)]"} ${date.startsWith(day.slice(0, 7)) ? "" : "opacity-60"}`}
+                    key={days[0]}
+                    className="grid grid-cols-7 gap-x-1 sm:gap-x-2 md:grid-rows-[2.5rem_repeat(4,1.75rem)_0.25rem]"
                   >
-                    <button
-                      type="button"
-                      aria-label={`${longDay(date)}, ${list.length} ${list.length === 1 ? "item" : "items"}`}
-                      onClick={() => {
+                    {days.map((date, index) => {
+                      const list = on(date);
+                      const extra = bars.filter(
+                        (bar) =>
+                          bar.lane >= LANES &&
+                          bar.from <= index &&
+                          bar.from + bar.span > index,
+                      ).length;
+                      const openDay = () => {
                         setDay(date);
                         setMode("day");
-                      }}
-                      className={`grid h-7 w-7 cursor-pointer place-items-center rounded-full text-sm font-semibold ${date === today ? "bg-[var(--accent)] text-[var(--on-accent)]" : ""}`}
-                    >
-                      {Number(date.slice(8))}
-                    </button>
-                    <div
-                      aria-hidden="true"
-                      className="mt-1 flex flex-wrap gap-1 md:hidden"
-                    >
-                      {list.slice(0, 4).map((event) => (
-                        <span
-                          key={event.id}
-                          className="h-2.5 w-2.5 rounded-full border border-black/20"
-                          style={{ background: tintOf(event.type) }}
-                        />
-                      ))}
-                    </div>
-                    <div className="mt-1 hidden space-y-1 md:block">
-                      {list.slice(0, CELL_LIMIT).map((event) => (
+                      };
+                      return (
+                        <div
+                          key={date}
+                          className={`flex min-h-16 min-w-0 flex-col rounded-2xl p-1 md:row-span-full md:min-h-0 md:p-1.5 ${date === today ? "bg-[var(--accent-soft)]" : "bg-[var(--sunk)]"} ${inMonth(date) ? "" : "opacity-60"}`}
+                          style={{ gridColumn: index + 1, gridRowStart: 1 }}
+                        >
+                          <button
+                            type="button"
+                            aria-label={`${longDay(date)}, ${list.length} ${list.length === 1 ? "item" : "items"}`}
+                            onClick={openDay}
+                            className={`grid h-7 w-7 cursor-pointer place-items-center rounded-full text-sm font-semibold ${date === today ? "bg-[var(--accent)] text-[var(--on-accent)]" : ""}`}
+                          >
+                            {Number(date.slice(8))}
+                          </button>
+                          <div
+                            aria-hidden="true"
+                            className="mt-1 flex flex-wrap gap-1 md:hidden"
+                          >
+                            {list.slice(0, 4).map((event) => (
+                              <span
+                                key={event.id}
+                                className="h-2.5 w-2.5 rounded-full border border-black/20"
+                                style={{ background: tintOf(event.type) }}
+                              />
+                            ))}
+                          </div>
+                          {extra ? (
+                            <button
+                              type="button"
+                              onClick={openDay}
+                              className="mt-auto hidden cursor-pointer px-1 text-left text-xs font-semibold md:block"
+                            >
+                              {extra} more
+                            </button>
+                          ) : null}
+                        </div>
+                      );
+                    })}
+                    {bars
+                      .filter((bar) => bar.lane < LANES)
+                      .map(({ event, from, span, lane }) => (
                         <button
                           key={event.id}
                           type="button"
                           title={`${event.title} · ${event.detail}`}
                           onClick={() => open(event)}
-                          className={`block w-full cursor-pointer truncate rounded-lg px-2 py-1 text-left text-xs font-medium ${event.done ? "line-through opacity-70" : ""}`}
-                          style={{ background: tintOf(event.type) }}
+                          className={`z-[1] mx-1.5 mb-1 hidden min-w-0 cursor-pointer truncate rounded-lg px-2 text-left text-xs font-medium md:block ${event.done ? "line-through opacity-70" : ""}`}
+                          style={{
+                            background: tintOf(event.type),
+                            gridColumn: `${from + 1} / span ${span}`,
+                            gridRow: lane + 2,
+                          }}
                         >
                           {event.title}
                         </button>
                       ))}
-                      {extra > 0 ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setDay(date);
-                            setMode("day");
-                          }}
-                          className="cursor-pointer px-2 text-xs font-semibold"
-                        >
-                          {extra} more
-                        </button>
-                      ) : null}
-                    </div>
                   </div>
                 );
               })}
             </div>
           </div>
+        ) : mode === "list" ? (
+          <MonthList
+            events={events.filter(
+              (event) =>
+                event.day.slice(0, 7) <= day.slice(0, 7) &&
+                event.end.slice(0, 7) >= day.slice(0, 7),
+            )}
+            today={today}
+            onOpen={open}
+          />
         ) : (
           <div
             className={`mt-4 grid gap-3 rounded-3xl bg-[var(--surface)] p-3 sm:p-4 ${mode === "week" ? "lg:grid-cols-7 lg:gap-2" : ""}`}
@@ -324,12 +361,17 @@ export function Calendar({
                       >
                         {event.title}
                       </span>
-                      <span className="mt-1 block text-xs">{event.detail}</span>
+                      <span className="mt-1 block text-xs">
+                        {event.detail}
+                        {event.end > event.day
+                          ? ` · ${shortDay(event.day)} – ${shortDay(event.end)}`
+                          : ""}
+                      </span>
                       {event.person ? (
                         <span className="mt-3 flex items-center gap-2 text-xs">
                           <Avatar name={event.person} size={24} />
                           <span className="min-w-0 truncate">
-                            {event.person}
+                            <Name of={event.person} />
                           </span>
                         </span>
                       ) : null}
@@ -356,6 +398,75 @@ export function Calendar({
         />
       ) : null}
     </div>
+  );
+}
+
+const chunk = (days: string[]) =>
+  Array.from({ length: days.length / 7 }, (_, week) =>
+    days.slice(week * 7, week * 7 + 7),
+  );
+
+/** The month from top to bottom, for reading or printing. */
+function MonthList({
+  events,
+  today,
+  onOpen,
+}: {
+  events: CalendarEvent[];
+  today: string;
+  onOpen: (event: CalendarEvent) => void;
+}) {
+  return (
+    <ul className="mt-4 rounded-3xl bg-[var(--surface)] p-3 sm:p-5">
+      {events.map((event) => (
+        <li
+          key={event.id}
+          className="border-b border-[var(--line)] last:border-0"
+        >
+          <button
+            type="button"
+            onClick={() => onOpen(event)}
+            className="flex w-full cursor-pointer items-center gap-4 rounded-xl px-2 py-3 text-left hover:bg-[var(--sunk)]"
+          >
+            <span
+              className={`w-28 shrink-0 text-sm ${event.day <= today && event.end >= today ? "font-semibold text-[var(--accent)]" : "text-[var(--muted)]"}`}
+            >
+              {formatDay(event.day, {
+                weekday: "short",
+                day: "numeric",
+                month: "short",
+              })}
+              {event.end > event.day ? (
+                <span className="block">to {shortDay(event.end)}</span>
+              ) : null}
+            </span>
+            <span
+              aria-hidden="true"
+              className="h-9 w-1.5 shrink-0 rounded-full"
+              style={{ background: tintOf(event.type) }}
+            />
+            <span className="min-w-0 flex-1">
+              <span
+                className={`block break-words font-semibold ${event.done ? "line-through" : ""}`}
+              >
+                {event.title}
+              </span>
+              <span className="text-sm text-[var(--muted)]">
+                {event.detail}
+              </span>
+            </span>
+            {event.person ? (
+              <Avatar name={event.person} size={28} label />
+            ) : null}
+          </button>
+        </li>
+      ))}
+      {events.length ? null : (
+        <li className="py-12 text-center text-sm text-[var(--muted)]">
+          Nothing this month.
+        </li>
+      )}
+    </ul>
   );
 }
 

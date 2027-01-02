@@ -34,15 +34,13 @@ describe("events", () => {
     expect(ok({ link: "javascript:alert(1)" })).toBe(false);
   });
 
-  it("shows an event on each of its days", () => {
+  it("shows an event once, from its first day to its last", () => {
     const days = calendarEvents(
       { ...data, events: [{ ...event, id: "x", by: "", byEmail: "" }] },
       [],
     ).filter((item) => item.type === "event");
-    expect(days.map((item) => item.day)).toEqual([
-      "2027-01-10",
-      "2027-01-11",
-      "2027-01-12",
+    expect(days.map((item) => [item.day, item.end])).toEqual([
+      ["2027-01-10", "2027-01-12"],
     ]);
   });
 });

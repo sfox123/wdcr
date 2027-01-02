@@ -47,6 +47,9 @@ export async function loadAwsHubData(): Promise<HubExport> {
     summaries,
     sessions,
     profiles,
+    articles,
+    partners,
+    about,
   ] = await Promise.all([
     dynamo.send(
       new GetCommand({
@@ -72,6 +75,9 @@ export async function loadAwsHubData(): Promise<HubExport> {
     queryPrefix("SUMMARY#"),
     queryPrefix("SESSION#"),
     queryPrefix("PROFILE#"),
+    queryPrefix("ARTICLE#"),
+    queryPrefix("PARTNER#"),
+    queryPrefix("ABOUT#"),
   ]);
 
   return {
@@ -98,5 +104,8 @@ export async function loadAwsHubData(): Promise<HubExport> {
     summaries: summaries as HubExport["summaries"],
     sessions: sessions as HubExport["sessions"],
     profiles: profiles as HubExport["profiles"],
+    articles: articles as HubExport["articles"],
+    partners: partners as HubExport["partners"],
+    about: about[0]?.text ?? "",
   };
 }
