@@ -280,6 +280,7 @@ function WorldMap({
       )}
       <p className="mt-3 text-xs text-[var(--muted)]">
         Map: Natural Earth. Country positions: mledoze/countries (ODbL).
+        District names: GeoNames (CC BY 4.0).
       </p>
     </section>
   );

@@ -7,14 +7,13 @@ import {
   FormEnd,
   filled,
   PeopleField,
-  PickField,
   RowsField,
   Section,
   SelectField,
   TextField,
 } from "@/components/form-fields";
 import { useHubActions } from "@/components/hub-actions";
-import { countryNames } from "@/lib/countries";
+import { WhereFields } from "@/components/place-fields";
 import { ownerOf } from "@/lib/people";
 import {
   type Deliverable,
@@ -246,23 +245,13 @@ export function ProjectForm({
       </Section>
 
       <Section title="Where" tint="var(--tint-peach)">
-        <div className="grid gap-5 sm:grid-cols-2">
-          <PickField
-            label="Countries"
-            add="Add a country"
-            value={form.countries}
-            onChange={set("countries")}
-            options={countryNames.map((name) => ({ value: name, label: name }))}
-          />
-          <TextField
-            label="Place"
-            placeholder="For example, Anuradhapura"
-            value={form.location}
-            onChange={set("location")}
-            maxLength={180}
-            suggestions={unique(projects.map((item) => item.location))}
-          />
-        </div>
+        <WhereFields
+          countries={form.countries}
+          onCountries={set("countries")}
+          place={form.location}
+          onPlace={set("location")}
+          used={unique(projects.map((item) => item.location))}
+        />
       </Section>
 
       {project ? null : (

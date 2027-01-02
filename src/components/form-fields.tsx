@@ -252,10 +252,10 @@ export function Section({
   return (
     <section
       aria-label={title}
-      className="overflow-hidden rounded-2xl border border-[var(--line)]"
+      className="rounded-2xl border border-[var(--line)]"
     >
       <h3
-        className="heading px-5 py-3 font-semibold"
+        className="heading rounded-t-[15px] px-5 py-3 font-semibold"
         style={{ background: tint }}
       >
         {title}
