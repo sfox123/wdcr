@@ -182,13 +182,13 @@ export function Dashboard({
     <TeamProvider value={data.config.team.members}>
       <AvatarProvider value={avatars}>
         <div className="lg:grid lg:grid-cols-[6.5rem_minmax(0,1fr)]">
-          <div className="fixed inset-x-0 bottom-0 z-20 p-3 lg:sticky lg:inset-auto lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:items-center lg:overflow-y-auto lg:py-6">
-            <div className="mb-5 hidden lg:block">
+          <div className="fixed inset-x-0 bottom-0 z-20 p-3 lg:sticky lg:inset-auto lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:items-center lg:overflow-y-auto lg:px-2 lg:py-6 lg:[scrollbar-width:none] lg:[@media(max-height:48rem)]:py-3">
+            <div className="mb-5 hidden lg:block lg:[@media(max-height:48rem)]:mb-3">
               <Logo size={48} />
             </div>
             <nav
               aria-label="Main navigation"
-              className="mx-auto flex max-w-xl justify-between rounded-3xl bg-[var(--surface)] p-1.5 shadow-lg lg:mx-0 lg:flex-col lg:gap-1 lg:shadow-none"
+              className="mx-auto flex max-w-xl justify-between rounded-3xl bg-[var(--surface)] p-1.5 shadow-lg lg:mx-0 lg:flex-col lg:gap-1 lg:shadow-[var(--shadow-card)] lg:[@media(max-height:48rem)]:gap-0"
             >
               {nav.map(({ id, label, icon: Icon }) => (
                 <a
@@ -199,7 +199,7 @@ export function Dashboard({
                     show(id);
                   }}
                   aria-current={view === id ? "page" : undefined}
-                  className={`flex min-h-13 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl py-2 text-[10px] font-medium lg:w-19 lg:flex-none lg:py-2.5 lg:text-[11px] ${
+                  className={`flex min-h-13 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl py-2 text-[10px] font-medium transition-colors duration-200 lg:w-19 lg:flex-none lg:py-2.5 lg:text-[11px] lg:[@media(max-height:48rem)]:min-h-0 lg:[@media(max-height:48rem)]:py-1 ${
                     view === id
                       ? "bg-[var(--pop)] text-[var(--on-pop)]"
                       : "text-[var(--muted)] hover:bg-[var(--sunk)]"

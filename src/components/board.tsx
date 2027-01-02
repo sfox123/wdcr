@@ -321,7 +321,7 @@ function Card({
     <div
       ref={setNodeRef}
       {...listeners}
-      className={`relative cursor-grab rounded-2xl bg-[var(--surface)] ${isDragging ? "opacity-30" : ""}`}
+      className={`lift relative cursor-grab rounded-2xl bg-[var(--surface)] ${isDragging ? "opacity-30" : ""}`}
     >
       <button
         type="button"

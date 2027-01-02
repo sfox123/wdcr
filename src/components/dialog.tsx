@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
+import { closeDialog } from "@/lib/close-dialog";
 
 /** A centred window that closes with Escape or the close button. */
 export function Dialog({
@@ -24,7 +25,7 @@ export function Dialog({
   }, []);
   const close = () => {
     if (!guard || window.confirm("Close without saving your changes?"))
-      onClose();
+      closeDialog(dialog.current, onClose);
   };
   return (
     <dialog
@@ -39,9 +40,9 @@ export function Dialog({
         event.preventDefault();
         close();
       }}
-      className={`m-auto w-[calc(100%-2rem)] ${wide ? "max-w-3xl" : "max-w-lg"} rounded-3xl bg-[var(--surface)] px-6 pb-6 text-[var(--text)] backdrop:bg-black/40`}
+      className={`modal m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] ${wide ? "max-w-3xl" : "max-w-lg"} overflow-hidden rounded-3xl bg-[var(--surface)] text-[var(--text)] open:flex open:flex-col`}
     >
-      <div className="sticky top-0 z-10 -mx-6 mb-6 flex items-center justify-between gap-4 bg-[var(--field)] px-6 py-4 text-white">
+      <div className="flex shrink-0 items-center justify-between gap-4 bg-[var(--field)] px-6 py-4 text-white">
         <h2
           id="dialog-title"
           className="heading min-w-0 break-words text-xl font-semibold"
@@ -52,12 +53,14 @@ export function Dialog({
           type="button"
           aria-label="Close"
           onClick={close}
-          className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white/15 focus-visible:outline-white!"
+          className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white/15 transition-colors hover:bg-white/25 focus-visible:outline-white!"
         >
           <X size={20} aria-hidden="true" />
         </button>
       </div>
-      {children}
+      <div className="relative min-h-0 overflow-y-auto overscroll-contain p-6">
+        {children}
+      </div>
     </dialog>
   );
 }
